@@ -34,7 +34,7 @@ const PROJECTS = {
     label: "99 Mall",
     avatar: "99",
     defaultPage: "billing",
-    pages: ["billing", "sales", "expenses"],
+    pages: ["billing", "sales", "expenses", "kambal-shawl"],
     collections: ["sales", "expenses", "bill_counters"],
   },
   "aimur-goldmedal": {
@@ -394,6 +394,23 @@ function salesSummary(sales) {
   };
 }
 
+function dateRangeIsValid(from, to) {
+  return !from || !to || from <= to;
+}
+
+function filterByDateRange(records, from, to) {
+  return records.filter((record) =>
+    (!from || record.date >= from) && (!to || record.date <= to),
+  );
+}
+
+function dateRangeDescription(from, to) {
+  if (from && to) return `from ${formatDate(from)} to ${formatDate(to)}`;
+  if (from) return `from ${formatDate(from)} onward`;
+  if (to) return `through ${formatDate(to)}`;
+  return "";
+}
+
 function salesByCategory(sales) {
   const category = $("#sales-category-filter")?.value || "all";
   const reportExpenses = expenses.map((expense) => ({
@@ -482,11 +499,13 @@ function renderSalesTable(sales) {
     return;
   }
 
-  const filter = $("#sales-date-filter").value;
+  const dateFrom = $("#sales-date-from").value;
+  const dateTo = $("#sales-date-to").value;
   const rawSearch = $("#bill-search-input").value.trim();
   const search = rawSearch.toLowerCase().replace(/[₹,\s]/g, "");
-  let filtered = salesByCategory(sales);
-  if (filter) filtered = filtered.filter((sale) => sale.date === filter);
+  let filtered = dateRangeIsValid(dateFrom, dateTo)
+    ? filterByDateRange(salesByCategory(sales), dateFrom, dateTo)
+    : [];
   if (search) {
     filtered = filtered.filter((sale) => {
       const searchableValues = [
@@ -504,23 +523,31 @@ function renderSalesTable(sales) {
       );
     });
   }
+  const filteredTotal = filtered.reduce((sum, record) => sum + record.total, 0);
   const filterParts = [];
   const category = $("#sales-category-filter").value;
   if (category === "standard") filterParts.push("for 99 Mall bills");
   if (category === "manual") filterParts.push("for manual bills");
   if (category === "expense") filterParts.push("for Misc. expenses");
   if (category === "goldmedal") filterParts.push("for Goldmedal Electrical bills");
-  if (filter) filterParts.push(`for ${formatDate(filter)}`);
+  const dateRange = dateRangeDescription(dateFrom, dateTo);
+  if (dateRange) filterParts.push(dateRange);
   if (rawSearch) filterParts.push(`matching "${rawSearch}"`);
-  $("#sales-subtitle").textContent = filterParts.length
-    ? `Showing ${filtered.length} ${category === "all" ? "records" : filtered.length === 1 ? "bill" : "bills"} ${filterParts.join(" ")}`
-    : category === "all"
-      ? `${filtered.length} records across all reports`
-      : `${filtered.length} ${filtered.length === 1 ? "bill" : "bills"} recorded`;
+  if (!dateRangeIsValid(dateFrom, dateTo)) {
+    $("#sales-subtitle").textContent = "Start date must be on or before end date.";
+  } else {
+    $("#sales-subtitle").textContent = filterParts.length
+      ? `Showing ${filtered.length} ${category === "all" ? "records" : filtered.length === 1 ? "bill" : "bills"} ${filterParts.join(" ")} · Total ${formatCurrency(filteredTotal)}`
+      : category === "all"
+        ? `${filtered.length} records across all reports · Total ${formatCurrency(filteredTotal)}`
+        : `${filtered.length} ${filtered.length === 1 ? "bill" : "bills"} recorded · Total ${formatCurrency(filteredTotal)}`;
+  }
   const container = $("#sales-table-wrap");
   if (!filtered.length) {
-    container.innerHTML = search || filter
-      ? `<div class="sales-empty">No ${category === "all" ? "report records" : "bills"} found for this search or date.</div>`
+    container.innerHTML = !dateRangeIsValid(dateFrom, dateTo)
+      ? '<div class="sales-empty">Choose an end date on or after the start date.</div>'
+      : search || dateFrom || dateTo
+        ? `<div class="sales-empty">No ${category === "all" ? "report records" : "bills"} found for this search or date range.</div>`
       : `<div class="sales-empty">No ${category === "all" ? "report records" : "bills"} found.</div>`;
     return;
   }
@@ -747,7 +774,8 @@ function renderDailySalesChart(sales) {
 
 function setGoldmedalReportDate(date) {
   $("#goldmedal-daily-date").value = date;
-  $("#goldmedal-date-filter").value = date;
+  $("#goldmedal-date-from").value = date;
+  $("#goldmedal-date-to").value = date;
   renderGoldmedalReports();
   renderGoldmedalSales();
 }
@@ -780,9 +808,12 @@ function renderExpenses() {
   $("#expense-total").textContent = formatCurrency(total);
   $("#expense-total-count").textContent = `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`;
 
-  const dateFilter = $("#expense-date-filter").value;
+  const dateFrom = $("#expense-date-from").value;
+  const dateTo = $("#expense-date-to").value;
   const search = $("#expense-search-input").value.trim().toLowerCase();
-  let filtered = dateFilter ? expenses.filter((expense) => expense.date === dateFilter) : expenses;
+  let filtered = dateRangeIsValid(dateFrom, dateTo)
+    ? filterByDateRange(expenses, dateFrom, dateTo)
+    : [];
   if (search) {
     filtered = filtered.filter((expense) =>
       `${expense.category} ${expense.description} ${expense.amount}`
@@ -792,15 +823,20 @@ function renderExpenses() {
   }
 
   const filterParts = [];
-  if (dateFilter) filterParts.push(`for ${formatDate(dateFilter)}`);
+  const dateRange = dateRangeDescription(dateFrom, dateTo);
+  if (dateRange) filterParts.push(dateRange);
   if (search) filterParts.push(`matching "${$("#expense-search-input").value.trim()}"`);
-  $("#expense-list-subtitle").textContent = filterParts.length
-    ? `Showing ${filtered.length} ${filtered.length === 1 ? "expense" : "expenses"} ${filterParts.join(" ")}`
-    : `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"} recorded`;
+  $("#expense-list-subtitle").textContent = !dateRangeIsValid(dateFrom, dateTo)
+    ? "Start date must be on or before end date."
+    : filterParts.length
+      ? `Showing ${filtered.length} ${filtered.length === 1 ? "expense" : "expenses"} ${filterParts.join(" ")} · Total ${formatCurrency(filtered.reduce((sum, expense) => sum + expense.amount, 0))}`
+      : `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"} recorded · Total ${formatCurrency(total)}`;
 
   const container = $("#expenses-table-wrap");
   if (!filtered.length) {
-    container.innerHTML = '<div class="sales-empty">No miscellaneous expenses found.</div>';
+    container.innerHTML = !dateRangeIsValid(dateFrom, dateTo)
+      ? '<div class="sales-empty">Choose an end date on or after the start date.</div>'
+      : '<div class="sales-empty">No miscellaneous expenses found.</div>';
     return;
   }
   container.innerHTML = `
@@ -814,6 +850,83 @@ function renderExpenses() {
           <td>${expense.description ? escapeHTML(expense.description) : "—"}</td>
           <td class="table-amount">${formatCurrency(expense.amount)}</td>
           <td><button class="button button-danger delete-expense-button" type="button" data-delete-expense="${escapeHTML(expense.firestoreId)}" aria-label="Delete ${escapeHTML(expense.category)} expense">Delete</button></td>
+        </tr>
+      `).join("")}</tbody>
+    </table>`;
+}
+
+function renderKambalShawl() {
+  if (dataLoadErrors.has("expenses")) {
+    ["#kambal-shawl-today", "#kambal-shawl-month", "#kambal-shawl-total"].forEach((selector) => {
+      $(selector).textContent = "—";
+    });
+    ["#kambal-shawl-today-count", "#kambal-shawl-month-count", "#kambal-shawl-total-count"].forEach((selector) => {
+      $(selector).textContent = "Unavailable";
+    });
+    $("#kambal-shawl-list-subtitle").textContent = "Kambal/Shawl data is unavailable.";
+    $("#kambal-shawl-table-wrap").innerHTML = '<div class="sales-empty">Expense data could not be loaded.</div>';
+    return;
+  }
+
+  const records = expenses.filter((expense) =>
+    String(expense.category || "").startsWith("Kambal/Shawl")
+  );
+  const today = localDateKey();
+  const monthPrefix = today.slice(0, 7);
+  const todayRecords = records.filter((record) => record.date === today);
+  const monthRecords = records.filter((record) => record.date?.startsWith(monthPrefix));
+  const todayTotal = todayRecords.reduce((sum, record) => sum + record.amount, 0);
+  const monthTotal = monthRecords.reduce((sum, record) => sum + record.amount, 0);
+  const total = records.reduce((sum, record) => sum + record.amount, 0);
+
+  $("#kambal-shawl-today").textContent = formatCurrency(todayTotal);
+  $("#kambal-shawl-today-count").textContent = `${todayRecords.length} ${todayRecords.length === 1 ? "expense" : "expenses"}`;
+  $("#kambal-shawl-month").textContent = formatCurrency(monthTotal);
+  $("#kambal-shawl-month-count").textContent = `${monthRecords.length} ${monthRecords.length === 1 ? "expense" : "expenses"}`;
+  $("#kambal-shawl-total").textContent = formatCurrency(total);
+  $("#kambal-shawl-total-count").textContent = `${records.length} ${records.length === 1 ? "expense" : "expenses"}`;
+  const dateFrom = $("#kambal-shawl-date-from").value;
+  const dateTo = $("#kambal-shawl-date-to").value;
+  const search = $("#kambal-shawl-search-input").value.trim().toLowerCase();
+  let filtered = dateRangeIsValid(dateFrom, dateTo)
+    ? filterByDateRange(records, dateFrom, dateTo)
+    : [];
+  if (search) {
+    filtered = filtered.filter((record) =>
+      `${record.category} ${record.description} ${record.amount}`
+        .toLowerCase()
+        .includes(search)
+    );
+  }
+
+  const filterParts = [];
+  const dateRange = dateRangeDescription(dateFrom, dateTo);
+  if (dateRange) filterParts.push(dateRange);
+  if (search) filterParts.push(`matching "${$("#kambal-shawl-search-input").value.trim()}"`);
+  $("#kambal-shawl-list-subtitle").textContent = !dateRangeIsValid(dateFrom, dateTo)
+    ? "Start date must be on or before end date."
+    : filterParts.length
+      ? `Showing ${filtered.length} ${filtered.length === 1 ? "expense" : "expenses"} ${filterParts.join(" ")} · Total ${formatCurrency(filtered.reduce((sum, record) => sum + record.amount, 0))}`
+      : `${records.length} ${records.length === 1 ? "expense" : "expenses"} recorded · Total ${formatCurrency(total)}`;
+
+  const container = $("#kambal-shawl-table-wrap");
+  if (!filtered.length) {
+    container.innerHTML = !dateRangeIsValid(dateFrom, dateTo)
+      ? '<div class="sales-empty">Choose an end date on or after the start date.</div>'
+      : '<div class="sales-empty">No Kambal/Shawl expenses found.</div>';
+    return;
+  }
+  container.innerHTML = `
+    <table class="sales-table expense-table">
+      <thead><tr><th>Bill number</th><th>Date</th><th>Type</th><th>Remarks</th><th>Amount</th><th>Action</th></tr></thead>
+      <tbody>${filtered.map((record) => `
+        <tr>
+          <td>${escapeHTML(record.billNumber || record.id)}</td>
+          <td>${formatDate(record.date)}</td>
+          <td>${escapeHTML(record.category)}</td>
+          <td>${record.description ? escapeHTML(record.description) : "—"}</td>
+          <td class="table-amount">${formatCurrency(record.amount)}</td>
+          <td><button class="button button-danger delete-expense-button" type="button" data-delete-expense="${escapeHTML(record.firestoreId)}" aria-label="Delete Kambal/Shawl expense">Delete</button></td>
         </tr>
       `).join("")}</tbody>
     </table>`;
@@ -847,11 +960,12 @@ function renderGoldmedalSales() {
   $("#goldmedal-total").textContent = formatCurrency(total);
   $("#goldmedal-total-count").textContent = `${goldmedalSales.length} ${goldmedalSales.length === 1 ? "bill" : "bills"}`;
 
-  const dateFilter = $("#goldmedal-date-filter").value;
+  const dateFrom = $("#goldmedal-date-from").value;
+  const dateTo = $("#goldmedal-date-to").value;
   const search = $("#goldmedal-search-input").value.trim().toLowerCase();
-  let filtered = dateFilter
-    ? goldmedalSales.filter((sale) => sale.date === dateFilter)
-    : goldmedalSales;
+  let filtered = dateRangeIsValid(dateFrom, dateTo)
+    ? filterByDateRange(goldmedalSales, dateFrom, dateTo)
+    : [];
   if (search) {
     filtered = filtered.filter((sale) =>
       `${sale.id} ${sale.remarks} ${sale.total}`.toLowerCase().includes(search),
@@ -859,15 +973,20 @@ function renderGoldmedalSales() {
   }
 
   const filterParts = [];
-  if (dateFilter) filterParts.push(`for ${formatDate(dateFilter)}`);
+  const dateRange = dateRangeDescription(dateFrom, dateTo);
+  if (dateRange) filterParts.push(dateRange);
   if (search) filterParts.push(`matching "${$("#goldmedal-search-input").value.trim()}"`);
-  $("#goldmedal-list-subtitle").textContent = filterParts.length
-    ? `Showing ${filtered.length} ${filtered.length === 1 ? "bill" : "bills"} ${filterParts.join(" ")}`
-    : `${goldmedalSales.length} ${goldmedalSales.length === 1 ? "bill" : "bills"} recorded`;
+  $("#goldmedal-list-subtitle").textContent = !dateRangeIsValid(dateFrom, dateTo)
+    ? "Start date must be on or before end date."
+    : filterParts.length
+      ? `Showing ${filtered.length} ${filtered.length === 1 ? "bill" : "bills"} ${filterParts.join(" ")} · Total ${formatCurrency(filtered.reduce((sum, sale) => sum + sale.total, 0))}`
+      : `${goldmedalSales.length} ${goldmedalSales.length === 1 ? "bill" : "bills"} recorded · Total ${formatCurrency(total)}`;
 
   const container = $("#goldmedal-table-wrap");
   if (!filtered.length) {
-    container.innerHTML = '<div class="sales-empty">No Goldmedal bills found.</div>';
+    container.innerHTML = !dateRangeIsValid(dateFrom, dateTo)
+      ? '<div class="sales-empty">Choose an end date on or after the start date.</div>'
+      : '<div class="sales-empty">No Goldmedal bills found.</div>';
     return;
   }
   container.innerHTML = `
@@ -1299,22 +1418,26 @@ function setPage(page, { updateHistory = true } = {}) {
   if (page === "goldmedal") {
     const selectedDate = $("#goldmedal-daily-date").value || localDateKey();
     $("#goldmedal-daily-date").value = selectedDate;
-    $("#goldmedal-date-filter").value = selectedDate;
+    $("#goldmedal-date-from").value = selectedDate;
+    $("#goldmedal-date-to").value = selectedDate;
   }
   document.querySelectorAll(".page-section").forEach((section) => section.classList.add("hidden"));
   $(`#${page}-page`).classList.remove("hidden");
   if (page === "goldmedal") renderGoldmedalReports();
+  if (page === "kambal-shawl") renderKambalShawl();
   document.querySelectorAll(".nav-item").forEach((button) => {
     button.classList.toggle("active", button.dataset.page === page);
   });
   $("#page-breadcrumb").textContent =
     page === "sales" ? "Sales & reports"
       : page === "expenses" ? "Misc. expenses"
+        : page === "kambal-shawl" ? "Kambal/Shawl"
         : page === "goldmedal" ? "Goldmedal"
           : page === "billing" ? "New bill" : "Overview";
   $("#back-button").disabled = false;
   updateDashboard();
   renderExpenses();
+  renderKambalShawl();
   renderGoldmedalSales();
   queueChartResize();
   if (page === "billing" && window.matchMedia("(max-width: 680px)").matches) {
@@ -1798,6 +1921,51 @@ async function saveExpense(event) {
   }
 }
 
+async function saveKambalShawlExpense(event) {
+  event.preventDefault();
+  const amount = Number($("#kambal-shawl-amount").value);
+  const type = $("#kambal-shawl-type").value;
+  const date = localDateKey();
+  const description = $("#kambal-shawl-description").value.trim();
+  const button = $("#save-kambal-shawl-button");
+  const message = $("#kambal-shawl-message");
+  message.textContent = "";
+  message.classList.remove("error");
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    message.textContent = "Enter a whole expense amount greater than zero.";
+    message.classList.add("error");
+    return;
+  }
+  if (!type) {
+    message.textContent = "Choose Kambal, Shawl, or both.";
+    message.classList.add("error");
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    await saveNumberedRecord("expense", {
+      amount,
+      category: `Kambal/Shawl - ${type}`,
+      date,
+      description,
+    });
+    $("#kambal-shawl-form").reset();
+    await loadExpenses();
+    updateDashboard();
+    renderExpenses();
+    renderKambalShawl();
+    message.textContent = `Kambal/Shawl expense saved for ${formatCurrency(amount)}.`;
+  } catch (error) {
+    console.error("Could not save Kambal/Shawl expense:", error);
+    message.textContent = firestoreActionError("Could not save expense", error);
+    message.classList.add("error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function createBill({
   inputId,
   totalId,
@@ -1865,7 +2033,7 @@ async function createBill({
 }
 
 document.addEventListener("click", (event) => {
-  const target = event.target.closest("[data-project-switch], [data-auth-view], [data-go], [data-page], [data-sales-date], [data-delete-sale], [data-delete-expense], [data-delete-goldmedal]");
+  const target = event.target.closest("[data-project-switch], [data-auth-view], [data-go], [data-page], [data-sales-date], [data-expense-date], [data-delete-sale], [data-delete-expense], [data-delete-goldmedal]");
   if (!target) return;
   if (target.dataset.projectSwitch) {
     setProject(target.dataset.projectSwitch, target.dataset.projectPage);
@@ -1888,11 +2056,25 @@ document.addEventListener("click", (event) => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
       filter.value = localDateKey(yesterday);
+    } else if (target.dataset.salesDate === "two-days-ago") {
+      const twoDaysAgo = new Date();
+      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+      filter.value = localDateKey(twoDaysAgo);
     } else {
       filter.value = "";
       $("#bill-search-input").value = "";
     }
+    $("#sales-date-from").value = filter.value;
+    $("#sales-date-to").value = filter.value;
     refreshDateReport();
+  } else if (target.dataset.expenseDate) {
+    const date = new Date();
+    const daysAgo = target.dataset.expenseDate === "today" ? 0
+      : target.dataset.expenseDate === "yesterday" ? 1 : 2;
+    date.setDate(date.getDate() - daysAgo);
+    $("#expense-date-from").value = localDateKey(date);
+    $("#expense-date-to").value = localDateKey(date);
+    renderExpenses();
   } else if (target.dataset.go) {
     setPage(target.dataset.go);
   } else if (target.dataset.page) {
@@ -2044,7 +2226,14 @@ $("#print-bill-button").addEventListener("click", () => {
     showSavedDialog: true,
   });
 });
-$("#sales-date-filter").addEventListener("input", refreshDateReport);
+$("#sales-date-filter").addEventListener("input", (event) => {
+  $("#sales-date-from").value = event.currentTarget.value;
+  $("#sales-date-to").value = event.currentTarget.value;
+  refreshDateReport();
+});
+["#sales-date-from", "#sales-date-to"].forEach((selector) => {
+  $(selector).addEventListener("input", refreshDateReport);
+});
 $("#bill-search-input").addEventListener("input", refreshDateReport);
 $("#sales-category-filter").addEventListener("change", updateDashboard);
 async function refreshLiveSalesReport() {
@@ -2066,15 +2255,41 @@ $("#delete-password-cancel").addEventListener("click", () => {
 });
 $("#daily-report-day-select").addEventListener("change", (event) => {
   $("#sales-date-filter").value = event.currentTarget.value;
+  $("#sales-date-from").value = event.currentTarget.value;
+  $("#sales-date-to").value = event.currentTarget.value;
   refreshDateReport();
 });
 $("#expense-form").addEventListener("submit", saveExpense);
+$("#kambal-shawl-form").addEventListener("submit", saveKambalShawlExpense);
+$("#kambal-shawl-search-input").addEventListener("input", renderKambalShawl);
+["#kambal-shawl-date-from", "#kambal-shawl-date-to"].forEach((selector) => {
+  $(selector).addEventListener("input", renderKambalShawl);
+});
+document.querySelectorAll("[data-kambal-shawl-date]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const date = new Date();
+    const daysAgo = button.dataset.kambalShawlDate === "today" ? 0
+      : button.dataset.kambalShawlDate === "yesterday" ? 1 : 2;
+    date.setDate(date.getDate() - daysAgo);
+    $("#kambal-shawl-date-from").value = localDateKey(date);
+    $("#kambal-shawl-date-to").value = localDateKey(date);
+    renderKambalShawl();
+  });
+});
+$("#clear-kambal-shawl-filter").addEventListener("click", () => {
+  $("#kambal-shawl-search-input").value = "";
+  $("#kambal-shawl-date-from").value = "";
+  $("#kambal-shawl-date-to").value = "";
+  renderKambalShawl();
+});
 $("#expense-search-input").addEventListener("input", renderExpenses);
-$("#expense-date-filter").addEventListener("input", renderExpenses);
+["#expense-date-from", "#expense-date-to"].forEach((selector) => {
+  $(selector).addEventListener("input", renderExpenses);
+});
 $("#goldmedal-form").addEventListener("submit", saveGoldmedalBill);
 $("#goldmedal-search-input").addEventListener("input", renderGoldmedalSales);
-$("#goldmedal-date-filter").addEventListener("input", (event) => {
-  setGoldmedalReportDate(event.currentTarget.value);
+["#goldmedal-date-from", "#goldmedal-date-to"].forEach((selector) => {
+  $(selector).addEventListener("input", renderGoldmedalSales);
 });
 $("#goldmedal-daily-date").addEventListener("input", (event) => {
   setGoldmedalReportDate(event.currentTarget.value);
@@ -2085,17 +2300,16 @@ $("#clear-goldmedal-filter").addEventListener("click", () => {
 });
 document.querySelectorAll("[data-goldmedal-date]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (button.dataset.goldmedalDate === "today") {
-      setGoldmedalReportDate(localDateKey());
-    } else {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      setGoldmedalReportDate(localDateKey(yesterday));
-    }
+    const date = new Date();
+    const daysAgo = button.dataset.goldmedalDate === "today" ? 0
+      : button.dataset.goldmedalDate === "yesterday" ? 1 : 2;
+    date.setDate(date.getDate() - daysAgo);
+    setGoldmedalReportDate(localDateKey(date));
   });
 });
 $("#clear-expense-filter").addEventListener("click", () => {
-  $("#expense-date-filter").value = "";
+  $("#expense-date-from").value = "";
+  $("#expense-date-to").value = "";
   $("#expense-search-input").value = "";
   renderExpenses();
 });

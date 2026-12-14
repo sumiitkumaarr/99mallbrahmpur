@@ -115,6 +115,7 @@
                   <label><input name="billing-mode" type="radio" value="standard" checked /> ₹99 per item</label>
                   <label><input name="billing-mode" type="radio" value="manual" /> Manual amount</label>
                   <label><input name="billing-mode" type="radio" value="expense" /> Misc. expenses</label>
+                  <label><input name="billing-mode" type="radio" value="kambal-shawl" /> Kambal/Shawl</label>
                 </fieldset>
                 <div class="product-line"><div id="product-thumbnail" class="product-thumbnail">99</div><div class="product-info"><strong id="product-name">99 Mall item</strong><span id="product-description">Standard price · ₹99 each</span></div><span id="product-price" class="product-price">₹99</span></div>
                 <div class="checkout-controls">
@@ -152,6 +153,19 @@
                     </select>
                     <label class="manual-remarks-label" for="billing-expense-description">Remarks <span>(optional)</span></label>
                     <textarea id="billing-expense-description" maxlength="300" rows="3" placeholder="What was this expense for?" ></textarea>
+                  </div>
+                  <div id="billing-kambal-shawl-entry" class="quantity-entry billing-expense-entry hidden">
+                    <label class="quantity-label" for="billing-kambal-shawl-amount">Expense amount</label>
+                    <div class="manual-amount-control"><span>₹</span><input id="billing-kambal-shawl-amount" type="number" min="1" step="1" placeholder="500" inputmode="numeric" aria-label="Enter Kambal or Shawl expense amount" /></div>
+                    <label class="billing-expense-category-label" for="billing-kambal-shawl-type">Type</label>
+                    <select id="billing-kambal-shawl-type" class="billing-expense-category">
+                      <option value="">Choose type</option>
+                      <option>Kambal</option>
+                      <option>Shawl</option>
+                      <option>Kambal &amp; Shawl</option>
+                    </select>
+                    <label class="manual-remarks-label" for="billing-kambal-shawl-description">Remarks <span>(optional)</span></label>
+                    <textarea id="billing-kambal-shawl-description" maxlength="300" rows="3" placeholder="Purchase or expense details?"></textarea>
                   </div>
                   <div class="bill-total"><span>Total amount</span><strong id="bill-total">₹99</strong></div>
                 </div>
@@ -199,6 +213,42 @@
               </div>
             </div>
             <p id="delete-bill-message" class="delete-bill-message" aria-live="polite"></p>
+            <section class="panel report-range-toolbar" aria-label="Report date range">
+              <div class="report-range-title">
+                <span>Report period</span>
+                <strong id="report-range-label">All available records</strong>
+              </div>
+              <div class="report-range-controls">
+                <label for="sales-date-from"><span>From</span><input id="sales-date-from" type="date" /></label>
+                <span class="report-range-arrow" aria-hidden="true">→</span>
+                <label for="sales-date-to"><span>To</span><input id="sales-date-to" type="date" /></label>
+                <div class="report-range-presets" aria-label="Quick date ranges">
+                  <button class="date-shortcut" type="button" data-sales-range="today">Today</button>
+                  <button class="date-shortcut" type="button" data-sales-range="7-days">7 days</button>
+                  <button class="date-shortcut" type="button" data-sales-range="30-days">30 days</button>
+                  <button class="date-shortcut active" type="button" data-sales-range="all">All</button>
+                </div>
+              </div>
+            </section>
+            <section class="panel report-kambal-shawl-panel">
+              <div class="report-entry-heading">
+                <div><span class="report-entry-kicker">QUICK ENTRY</span><h2>Kambal/Shawl expense</h2><p>Add an outgoing directly from reports.</p></div>
+              </div>
+              <form id="report-kambal-shawl-form" class="report-kambal-shawl-form">
+                <label>Amount (₹)<input id="report-kambal-shawl-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="500" required /></label>
+                <label>Type
+                  <select id="report-kambal-shawl-type" required>
+                    <option value="">Choose type</option>
+                    <option>Kambal</option>
+                    <option>Shawl</option>
+                    <option>Kambal &amp; Shawl</option>
+                  </select>
+                </label>
+                <label class="report-entry-remarks">Remarks<textarea id="report-kambal-shawl-description" rows="2" maxlength="300" placeholder="Optional details"></textarea></label>
+                <button id="save-report-kambal-shawl-button" class="button button-primary" type="submit">Add expense <span>→</span></button>
+              </form>
+              <p id="report-kambal-shawl-message" class="expense-message" aria-live="polite"></p>
+            </section>
             <div class="stats-grid report-stats">
               <article class="stat-card stat-highlight"><div class="stat-top"><span>Today</span><span class="stat-icon">₹</span></div><strong id="report-today">₹0</strong><div class="stat-foot"><span id="report-today-count">0 bills</span></div></article>
               <article class="stat-card"><div class="stat-top"><span>Yesterday</span><span class="stat-icon icon-lilac">◷</span></div><strong id="report-yesterday">₹0</strong><div class="stat-foot"><span id="report-yesterday-count">0 bills yesterday</span></div></article>
@@ -209,17 +259,13 @@
               <div class="panel-heading daily-report-heading">
                 <div><h2>Daily report</h2><p id="daily-report-date">Choose a date to view its daily report.</p></div>
                 <div class="daily-date-controls">
-                  <label class="filter-label">Calendar<input id="sales-date-filter" type="date" /></label>
-                  <label class="filter-label">Or choose a day
+                  <label class="filter-label">Daily calendar<input id="sales-date-filter" type="date" /></label>
+                  <label class="filter-label">Choose a day
                     <select id="daily-report-day-select">
                       <option value="">Choose a day with sales</option>
                     </select>
                   </label>
-                  <div class="daily-report-shortcuts">
-                    <button class="date-shortcut" type="button" data-sales-date="today">Today</button>
-                    <button class="date-shortcut" type="button" data-sales-date="yesterday">Yesterday</button>
-                    <button class="date-shortcut" type="button" data-sales-date="two-days-ago">2 days ago</button>
-                  </div>
+                  <div class="daily-report-shortcuts" aria-hidden="true"></div>
                 </div>
               </div>
               <div class="daily-report-stats">
@@ -245,6 +291,7 @@
                       <option value="standard">99 Mall bills</option>
                       <option value="manual">Manual bills</option>
                       <option value="expense">Misc. expenses</option>
+                      <option value="kambal-shawl">Kambal/Shawl expenses</option>
                       <option value="goldmedal">Goldmedal Electrical</option>
                     </select>
                   </label>
@@ -252,9 +299,7 @@
                     <span>Search bills</span>
                     <input id="bill-search-input" type="search" placeholder="Bill number or amount" autocomplete="off" />
                   </label>
-                  <label class="date-range-field"><span>From</span><input id="sales-date-from" type="date" /></label>
-                  <label class="date-range-field"><span>To</span><input id="sales-date-to" type="date" /></label>
-                  <button class="date-shortcut" type="button" data-sales-date="all">All bills</button>
+                  <button class="date-shortcut" type="button" data-sales-reset="true">Clear filters</button>
                 </div>
               </div>
               <div id="sales-table-wrap" class="sales-table-wrap"></div>

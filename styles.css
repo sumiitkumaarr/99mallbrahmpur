@@ -198,15 +198,37 @@ button { cursor: pointer; }
 .bill-message { min-height: 15px; margin: 10px 0 0; color: #329169; text-align: center; font-size: 10px; }
 .bill-message.error { color: #bd4552; }
 .report-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 17px; }
+.report-range-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 17px;
+  padding: 14px 16px;
+}
+.report-range-title { display: grid; gap: 4px; min-width: 155px; }
+.report-range-title span { color: #8a97a6; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.report-range-title strong { color: #2d4562; font-size: 12px; }
+.report-range-controls { display: flex; align-items: flex-end; gap: 8px; }
+.report-range-controls label { display: grid; gap: 5px; color: #7d8a9a; font-size: 9px; font-weight: 700; }
+.report-range-controls input { width: 145px; height: 38px; border: 1px solid #dce5ef; border-radius: 9px; padding: 0 9px; background: #fff; color: #40546d; font: 600 11px "DM Sans", sans-serif; }
+.report-range-controls input:focus { border-color: #739cce; outline: 0; box-shadow: 0 0 0 3px #6485b524; }
+.report-range-arrow { align-self: center; margin-top: 15px; color: #9aa5b2; }
+.report-range-presets { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
+.report-range-presets .date-shortcut { height: 38px; }
+.report-range-presets .date-shortcut.active { border-color: #739cce; background: #edf5fc; color: #356994; }
 .sales-panel { padding: 19px 20px; }
 .sales-heading { align-items: flex-end; margin-bottom: 14px; }
 .filter-label { display: flex; align-items: center; gap: 8px; color: #8b8b96; font-size: 9px; font-weight: 600; }
 .filter-label input { height: 33px; border: 1px solid #eae9ef; border-radius: 7px; outline: 0; padding: 0 8px; color: #555560; font-size: 10px; }
-.sales-date-controls { display: flex; align-items: flex-end; gap: 8px; }
+.sales-date-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .bill-search-label { display: flex; flex-direction: column; gap: 5px; color: #8b8b96; font-size: 9px; font-weight: 600; }
 .bill-search-label input { width: 190px; height: 34px; border: 1px solid #e3dfec; border-radius: 8px; outline: 0; padding: 0 10px; background: #fff; color: #494852; font: inherit; font-size: 11px; }
 .bill-search-label select { width: 150px; height: 34px; border: 1px solid #e3dfec; border-radius: 8px; outline: 0; padding: 0 8px; background: #fff; color: #494852; font: inherit; font-size: 11px; }
 .bill-search-label input:focus { border-color: #7695c1; box-shadow: 0 0 0 3px #6485b524; }
+.date-range-field { display: flex; flex-direction: column; gap: 5px; color: #8b8b96; font-size: 9px; font-weight: 600; }
+.date-range-field input { width: 140px; height: 34px; border: 1px solid #e3dfec; border-radius: 8px; outline: 0; padding: 0 8px; background: #fff; color: #494852; font: inherit; font-size: 11px; }
+.date-range-field input:focus { border-color: #7695c1; box-shadow: 0 0 0 3px #6485b524; }
 .date-shortcut { min-height: 34px; border: 1px solid #e6e2f0; border-radius: 8px; padding: 0 11px; background: #fff; color: #6554ab; font-size: 11px; font-weight: 700; }
 .date-shortcut:hover { border-color: #b7a9ed; background: #f7f5ff; }
 .daily-report-panel { margin-bottom: 17px; padding: 20px; }
@@ -240,6 +262,36 @@ button { cursor: pointer; }
 .sales-table td:first-child { color: #363640; font-weight: 700; }
 .table-amount { color: #33333d !important; font-weight: 700; }
 .sales-empty { padding: 40px 10px; color: #9696a1; text-align: center; font-size: 11px; }
+.report-kambal-shawl-panel {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  column-gap: 18px;
+  align-items: end;
+  margin: 17px 0;
+  padding: 16px 18px;
+}
+.report-entry-heading { align-self: center; }
+.report-entry-kicker { display: block; margin-bottom: 5px; color: #7291b4; font-size: 9px; font-weight: 800; }
+.report-entry-heading h2 { margin: 0; color: #263b55; font-size: 16px; }
+.report-entry-heading p { margin: 4px 0 0; color: #8493a5; font-size: 11px; }
+.report-kambal-shawl-form {
+  display: grid;
+  grid-template-columns: 150px 190px minmax(180px, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.report-kambal-shawl-form label { display: grid; gap: 6px; color: #65758a; font-size: 10px; font-weight: 700; }
+.report-kambal-shawl-form input,
+.report-kambal-shawl-form select,
+.report-kambal-shawl-form textarea { width: 100%; border: 1px solid #dbe4ef; border-radius: 9px; outline: 0; background: #fff; color: #40546d; font: 500 12px/1.4 "DM Sans", sans-serif; }
+.report-kambal-shawl-form input,
+.report-kambal-shawl-form select { height: 40px; padding: 0 10px; }
+.report-kambal-shawl-form textarea { height: 40px; resize: none; padding: 9px 10px; }
+.report-kambal-shawl-form input:focus,
+.report-kambal-shawl-form select:focus,
+.report-kambal-shawl-form textarea:focus { border-color: #739cce; box-shadow: 0 0 0 3px #6485b524; }
+.report-kambal-shawl-form .button { height: 40px; white-space: nowrap; }
+.report-kambal-shawl-panel > .expense-message { grid-column: 2; margin: 7px 0 0; }
 .expense-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); align-items: stretch; gap: 17px; }
 .expense-form-panel { padding: 21px; }
 .expense-form { display: grid; gap: 15px; margin-top: 18px; }
@@ -258,7 +310,7 @@ button { cursor: pointer; }
 .expense-summary .stat-card { min-height: 112px; }
 .expense-list-panel { margin-top: 17px; padding: 20px; }
 .expense-list-heading { align-items: flex-end; margin-bottom: 14px; }
-.expense-date-controls { display: flex; align-items: flex-end; gap: 8px; }
+.expense-date-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .expense-date-filter { display: grid; gap: 5px; color: #8b8b96; font-size: 9px; font-weight: 600; }
 .expense-date-filter input { height: 34px; border: 1px solid #e3dfec; border-radius: 8px; padding: 0 8px; color: #494852; font-size: 11px; }
 .expense-table { min-width: 620px; }
@@ -433,6 +485,8 @@ button { cursor: pointer; }
   #billing-page .manual-amount-control { width: 210px; }
   .sales-heading { align-items: flex-start; flex-direction: column; }
   .sales-date-controls { width: 100%; align-items: flex-end; }
+  .date-range-field { flex: 1 1 130px; }
+  .date-range-field input { width: 100%; }
   .bill-search-label { flex: 1; }
   .bill-search-label input { width: 100%; }
   .daily-report-panel { padding: 15px 12px; }
@@ -1339,6 +1393,27 @@ body { background: radial-gradient(ellipse at 86% 4%, #dbe8ff 0, transparent 30%
     min-width: 0;
   }
 
+  .report-kambal-shawl-panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .report-kambal-shawl-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-entry-remarks,
+  .report-kambal-shawl-form .button {
+    grid-column: 1 / -1;
+  }
+  .report-kambal-shawl-panel > .expense-message {
+    grid-column: 1;
+  }
+  .report-range-toolbar { align-items: flex-start; flex-direction: column; }
+  .report-range-controls { width: 100%; flex-wrap: wrap; }
+  .report-range-controls label { flex: 1 1 calc(50% - 20px); }
+  .report-range-controls input { width: 100%; }
+  .report-range-arrow { display: none; }
+  .report-range-presets { width: 100%; margin: 2px 0 0; }
+  .report-range-presets .date-shortcut { flex: 1; padding: 0 5px; }
   .sales-date-controls {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1352,7 +1427,9 @@ body { background: radial-gradient(ellipse at 86% 4%, #dbe8ff 0, transparent 30%
   }
 
   .sales-date-controls .bill-search-label select,
-  .sales-date-controls .bill-search-label input {
+  .sales-date-controls .bill-search-label input,
+  .sales-date-controls .date-range-field,
+  .sales-date-controls .date-range-field input {
     width: 100%;
     min-width: 0;
   }

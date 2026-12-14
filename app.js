@@ -413,7 +413,9 @@ function dateRangeDescription(from, to) {
 
 function salesByCategory(sales) {
   const category = $("#sales-category-filter")?.value || "all";
-  const reportExpenses = expenses.map((expense) => ({
+  const reportExpenses = expenses.filter((expense) =>
+    !String(expense.category || "").startsWith("Kambal/Shawl")
+  ).map((expense) => ({
     id: expense.billNumber || `MISEXPBILL-${expense.firestoreId?.slice(-8).toUpperCase() || ""}`,
     billNumber: expense.billNumber,
     firestoreId: expense.firestoreId,
@@ -432,6 +434,26 @@ function salesByCategory(sales) {
   if (category === "expense") {
     return reportExpenses.sort(recentBillOrder);
   }
+  if (category === "kambal-shawl") {
+    return expenses.filter((expense) =>
+      String(expense.category || "").startsWith("Kambal/Shawl")
+    ).map((expense) => ({
+      id: expense.billNumber || `MISEXPBILL-${expense.firestoreId?.slice(-8).toUpperCase() || ""}`,
+      billNumber: expense.billNumber,
+      firestoreId: expense.firestoreId,
+      createdAt: expense.createdAt,
+      date: expense.date,
+      time: "",
+      quantity: 0,
+      total: expense.amount,
+      remarks: expense.description || "",
+      manualAmount: false,
+      category: "kambal-shawl",
+      categoryName: expense.category,
+      billType: "Kambal/Shawl expense",
+      isExpense: true,
+    })).sort(recentBillOrder);
+  }
   if (category === "goldmedal") {
     return goldmedalSales.map((sale) => ({
       ...sale,
@@ -443,7 +465,25 @@ function salesByCategory(sales) {
   const isManualSale = (sale) => sale.manualAmount === true || sale.billTypeKey === "manual";
   if (category === "standard") return sales.filter((sale) => !isManualSale(sale));
   if (category === "manual") return sales.filter(isManualSale);
-  return [...sales, ...reportExpenses].sort(recentBillOrder);
+  const kambalShawlExpenses = expenses.filter((expense) =>
+    String(expense.category || "").startsWith("Kambal/Shawl")
+  ).map((expense) => ({
+    id: expense.billNumber || `MISEXPBILL-${expense.firestoreId?.slice(-8).toUpperCase() || ""}`,
+    billNumber: expense.billNumber,
+    firestoreId: expense.firestoreId,
+    createdAt: expense.createdAt,
+    date: expense.date,
+    time: "",
+    quantity: 0,
+    total: expense.amount,
+    remarks: expense.description || "",
+    manualAmount: false,
+    category: "kambal-shawl",
+    categoryName: expense.category,
+    billType: "Kambal/Shawl expense",
+    isExpense: true,
+  }));
+  return [...sales, ...reportExpenses, ...kambalShawlExpenses].sort(recentBillOrder);
 }
 
 function updateDashboard() {
@@ -529,6 +569,7 @@ function renderSalesTable(sales) {
   if (category === "standard") filterParts.push("for 99 Mall bills");
   if (category === "manual") filterParts.push("for manual bills");
   if (category === "expense") filterParts.push("for Misc. expenses");
+  if (category === "kambal-shawl") filterParts.push("for Kambal/Shawl expenses");
   if (category === "goldmedal") filterParts.push("for Goldmedal Electrical bills");
   const dateRange = dateRangeDescription(dateFrom, dateTo);
   if (dateRange) filterParts.push(dateRange);
@@ -561,6 +602,22 @@ function renderSalesTable(sales) {
             <td>${escapeHTML(expense.billNumber || expense.id)}</td>
             <td>${formatDate(expense.date)}</td>
             <td>${escapeHTML(expense.categoryName || expense.remarks || "Expense")}</td>
+            <td>${escapeHTML(expense.remarks || "—")}</td>
+            <td class="table-amount">${formatCurrency(expense.total)}</td>
+          </tr>
+        `).join("")}</tbody>
+      </table>`;
+    return;
+  }
+  if (selectedCategory === "kambal-shawl") {
+    container.innerHTML = `
+      <table class="sales-table expense-table">
+        <thead><tr><th>Bill number</th><th>Date</th><th>Type</th><th>Remarks</th><th>Amount</th></tr></thead>
+        <tbody>${filtered.map((expense) => `
+          <tr>
+            <td>${escapeHTML(expense.billNumber || expense.id)}</td>
+            <td>${formatDate(expense.date)}</td>
+            <td>${escapeHTML(expense.categoryName || "Kambal/Shawl")}</td>
             <td>${escapeHTML(expense.remarks || "—")}</td>
             <td class="table-amount">${formatCurrency(expense.total)}</td>
           </tr>
@@ -1375,6 +1432,36 @@ function showBillSavedDialog(quantity, total) {
 
 function refreshDateReport() {
     const sortedSales = [...sales].sort((a, b) => createdAtMillis(b.createdAt) - createdAtMillis(a.createdAt));
+    const dateFrom = $("#sales-date-from").value;
+    const dateTo = $("#sales-date-to").value;
+    const rangeLabel = $("#report-range-label");
+    if (rangeLabel) {
+      rangeLabel.textContent = dateFrom && dateTo
+        ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
+        : dateFrom
+          ? `From ${formatDate(dateFrom)} onward`
+          : dateTo
+            ? `Through ${formatDate(dateTo)}`
+            : "All available records";
+    }
+    document.querySelectorAll("[data-sales-range]").forEach((button) => {
+      const preset = button.dataset.salesRange;
+      const today = new Date();
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+      const thirtyDaysAgo = new Date(today);
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+      const active = preset === "all"
+        ? !dateFrom && !dateTo
+        : preset === "today"
+          ? dateFrom === localDateKey(today) && dateTo === localDateKey(today)
+          : preset === "7-days"
+            ? dateFrom === localDateKey(sevenDaysAgo) && dateTo === localDateKey(today)
+            : preset === "30-days"
+              ? dateFrom === localDateKey(thirtyDaysAgo) && dateTo === localDateKey(today)
+              : false;
+      button.classList.toggle("active", active);
+    });
     renderSalesTable(sortedSales);
     renderDailyReport(sortedSales);
     renderDailySalesChart(sortedSales);
@@ -1406,6 +1493,9 @@ function setPage(page, { updateHistory = true } = {}) {
     $("#billing-expense-amount").value = "";
     $("#billing-expense-category").value = "";
     $("#billing-expense-description").value = "";
+    $("#billing-kambal-shawl-amount").value = "";
+    $("#billing-kambal-shawl-type").value = "";
+    $("#billing-kambal-shawl-description").value = "";
     updateBillingModeUI();
     $("#bill-message").textContent = "";
     $("#bill-message").classList.remove("error");
@@ -1654,12 +1744,15 @@ function updateBillTotal() {
   const mode = $('input[name="billing-mode"]:checked').value;
   const manualMode = mode === "manual";
   const expenseMode = mode === "expense";
-  if (expenseMode) {
-    const parsedAmount = Number($("#billing-expense-amount").value);
-    const validAmount = $("#billing-expense-amount").value.trim() !== ""
+  const kambalShawlMode = mode === "kambal-shawl";
+  if (expenseMode || kambalShawlMode) {
+    const amountId = kambalShawlMode ? "#billing-kambal-shawl-amount" : "#billing-expense-amount";
+    const categoryId = kambalShawlMode ? "#billing-kambal-shawl-type" : "#billing-expense-category";
+    const parsedAmount = Number($(amountId).value);
+    const validAmount = $(amountId).value.trim() !== ""
       && Number.isSafeInteger(parsedAmount)
       && parsedAmount > 0;
-    const validCategory = Boolean($("#billing-expense-category").value);
+    const validCategory = Boolean($(categoryId).value);
     $("#save-bill").disabled = !(validAmount && validCategory);
     $("#print-bill-button").disabled = true;
     $("#bill-total").textContent = validAmount ? formatCurrency(parsedAmount) : "—";
@@ -1689,22 +1782,25 @@ function updateBillingModeUI() {
   const mode = $('input[name="billing-mode"]:checked').value;
   const manualMode = mode === "manual";
   const expenseMode = mode === "expense";
+  const kambalShawlMode = mode === "kambal-shawl";
   $("#quantity-entry").classList.toggle("hidden", manualMode);
   $("#manual-amount-entry").classList.toggle("hidden", !manualMode);
-  $("#quantity-entry").classList.toggle("hidden", manualMode || expenseMode);
+  $("#quantity-entry").classList.toggle("hidden", manualMode || expenseMode || kambalShawlMode);
   $("#billing-expense-entry").classList.toggle("hidden", !expenseMode);
-  $("#fixed-price").innerHTML = expenseMode
+  $("#billing-kambal-shawl-entry").classList.toggle("hidden", !kambalShawlMode);
+  $("#fixed-price").innerHTML = expenseMode || kambalShawlMode
     ? "Outgoing"
     : manualMode ? "Custom <small>amount</small>" : "₹99 <small>/ item</small>";
-  $("#product-thumbnail").textContent = expenseMode || manualMode ? "₹" : "99";
-  $("#product-name").textContent = expenseMode
-    ? "Miscellaneous expense" : manualMode ? "Manual bill" : "99 Mall item";
-  $("#product-description").textContent = expenseMode
-    ? "Expense total · category required"
+  $("#product-thumbnail").textContent = expenseMode || kambalShawlMode || manualMode ? "₹" : "99";
+  $("#product-name").textContent = kambalShawlMode
+    ? "Kambal/Shawl expense" : expenseMode ? "Miscellaneous expense" : manualMode ? "Manual bill" : "99 Mall item";
+  $("#product-description").textContent = kambalShawlMode
+    ? "Kambal/Shawl total · type required"
+    : expenseMode ? "Expense total · category required"
     : manualMode ? "Custom total · remarks required" : "Standard price · ₹99 each";
-  $("#product-price").textContent = expenseMode ? "Expense" : manualMode ? "Custom" : "₹99";
-  $("#save-bill").innerHTML = expenseMode ? 'Save expense <span>→</span>' : 'Save bill <span>→</span>';
-  $("#print-bill-button").classList.toggle("hidden", expenseMode);
+  $("#product-price").textContent = expenseMode || kambalShawlMode ? "Expense" : manualMode ? "Custom" : "₹99";
+  $("#save-bill").innerHTML = expenseMode || kambalShawlMode ? 'Save expense <span>→</span>' : 'Save bill <span>→</span>';
+  $("#print-bill-button").classList.toggle("hidden", expenseMode || kambalShawlMode);
 }
 
 async function loadSales() {
@@ -1966,6 +2062,96 @@ async function saveKambalShawlExpense(event) {
   }
 }
 
+async function saveReportKambalShawlExpense(event) {
+  event.preventDefault();
+  const amount = Number($("#report-kambal-shawl-amount").value);
+  const type = $("#report-kambal-shawl-type").value;
+  const description = $("#report-kambal-shawl-description").value.trim();
+  const button = $("#save-report-kambal-shawl-button");
+  const message = $("#report-kambal-shawl-message");
+  message.textContent = "";
+  message.classList.remove("error");
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    message.textContent = "Enter a whole expense amount greater than zero.";
+    message.classList.add("error");
+    return;
+  }
+  if (!type) {
+    message.textContent = "Choose Kambal, Shawl, or both.";
+    message.classList.add("error");
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    await saveNumberedRecord("expense", {
+      amount,
+      category: `Kambal/Shawl - ${type}`,
+      date: localDateKey(),
+      description,
+    });
+    $("#report-kambal-shawl-form").reset();
+    await loadExpenses();
+    $("#sales-category-filter").value = "kambal-shawl";
+    updateDashboard();
+    renderExpenses();
+    renderKambalShawl();
+    message.textContent = `Kambal/Shawl expense saved for ${formatCurrency(amount)}.`;
+  } catch (error) {
+    console.error("Could not save report Kambal/Shawl expense:", error);
+    message.textContent = firestoreActionError("Could not save expense", error);
+    message.classList.add("error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveBillingKambalShawlExpense() {
+  const amount = Number($("#billing-kambal-shawl-amount").value);
+  const type = $("#billing-kambal-shawl-type").value;
+  const description = $("#billing-kambal-shawl-description").value.trim();
+  const message = $("#bill-message");
+  message.textContent = "";
+  message.classList.remove("error");
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    message.textContent = "Enter a whole expense amount greater than zero.";
+    message.classList.add("error");
+    return;
+  }
+  if (!type) {
+    message.textContent = "Choose Kambal, Shawl, or both.";
+    message.classList.add("error");
+    return;
+  }
+
+  $("#save-bill").disabled = true;
+  try {
+    await saveNumberedRecord("expense", {
+      amount,
+      category: `Kambal/Shawl - ${type}`,
+      date: localDateKey(),
+      description,
+    });
+    $("#billing-kambal-shawl-amount").value = "";
+    $("#billing-kambal-shawl-type").value = "";
+    $("#billing-kambal-shawl-description").value = "";
+    await loadExpenses();
+    updateDashboard();
+    renderExpenses();
+    renderKambalShawl();
+    updateBillTotal();
+    message.textContent = `Kambal/Shawl expense saved for ${formatCurrency(amount)}.`;
+  } catch (error) {
+    console.error("Could not save Kambal/Shawl expense:", error);
+    message.textContent = firestoreActionError("Could not save expense", error);
+    message.classList.add("error");
+  } finally {
+    updateBillTotal();
+  }
+}
+
 async function createBill({
   inputId,
   totalId,
@@ -2033,7 +2219,7 @@ async function createBill({
 }
 
 document.addEventListener("click", (event) => {
-  const target = event.target.closest("[data-project-switch], [data-auth-view], [data-go], [data-page], [data-sales-date], [data-expense-date], [data-delete-sale], [data-delete-expense], [data-delete-goldmedal]");
+  const target = event.target.closest("[data-project-switch], [data-auth-view], [data-go], [data-page], [data-sales-date], [data-sales-range], [data-sales-reset], [data-expense-date], [data-delete-sale], [data-delete-expense], [data-delete-goldmedal]");
   if (!target) return;
   if (target.dataset.projectSwitch) {
     setProject(target.dataset.projectSwitch, target.dataset.projectPage);
@@ -2066,6 +2252,35 @@ document.addEventListener("click", (event) => {
     }
     $("#sales-date-from").value = filter.value;
     $("#sales-date-to").value = filter.value;
+    refreshDateReport();
+  } else if (target.dataset.salesReset) {
+    $("#sales-date-from").value = "";
+    $("#sales-date-to").value = "";
+    $("#sales-date-filter").value = "";
+    $("#bill-search-input").value = "";
+    refreshDateReport();
+  } else if (target.dataset.salesRange) {
+    const range = target.dataset.salesRange;
+    const today = new Date();
+    let from = "";
+    let to = "";
+    if (range === "today") {
+      from = localDateKey(today);
+      to = from;
+    } else if (range === "7-days") {
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+      from = localDateKey(sevenDaysAgo);
+      to = localDateKey(today);
+    } else if (range === "30-days") {
+      const thirtyDaysAgo = new Date(today);
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+      from = localDateKey(thirtyDaysAgo);
+      to = localDateKey(today);
+    }
+    $("#sales-date-from").value = from;
+    $("#sales-date-to").value = to;
+    $("#sales-date-filter").value = range === "today" ? to : "";
     refreshDateReport();
   } else if (target.dataset.expenseDate) {
     const date = new Date();
@@ -2183,6 +2398,10 @@ $("#manual-remarks").addEventListener("input", () => {
   $("#print-bill-button").textContent = "Save & Print";
   updateBillTotal();
 });
+["#billing-kambal-shawl-amount", "#billing-kambal-shawl-type", "#billing-kambal-shawl-description"].forEach((selector) => {
+  $(selector).addEventListener("input", updateBillTotal);
+  $(selector).addEventListener("change", updateBillTotal);
+});
 ["#billing-expense-amount", "#billing-expense-category", "#billing-expense-description"].forEach((selector) => {
   $(selector).addEventListener("input", updateBillTotal);
   $(selector).addEventListener("change", updateBillTotal);
@@ -2202,6 +2421,10 @@ $("#save-bill").addEventListener("click", () => {
   const mode = $('input[name="billing-mode"]:checked').value;
   if (mode === "expense") {
     saveBillingExpense();
+    return;
+  }
+  if (mode === "kambal-shawl") {
+    saveBillingKambalShawlExpense();
     return;
   }
   createBill({
@@ -2236,6 +2459,7 @@ $("#sales-date-filter").addEventListener("input", (event) => {
 });
 $("#bill-search-input").addEventListener("input", refreshDateReport);
 $("#sales-category-filter").addEventListener("change", updateDashboard);
+$("#report-kambal-shawl-form").addEventListener("submit", saveReportKambalShawlExpense);
 async function refreshLiveSalesReport() {
   if (appScreen.classList.contains("hidden")) return;
   await loadSales();

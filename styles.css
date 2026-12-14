@@ -262,36 +262,6 @@ button { cursor: pointer; }
 .sales-table td:first-child { color: #363640; font-weight: 700; }
 .table-amount { color: #33333d !important; font-weight: 700; }
 .sales-empty { padding: 40px 10px; color: #9696a1; text-align: center; font-size: 11px; }
-.report-kambal-shawl-panel {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  column-gap: 18px;
-  align-items: end;
-  margin: 17px 0;
-  padding: 16px 18px;
-}
-.report-entry-heading { align-self: center; }
-.report-entry-kicker { display: block; margin-bottom: 5px; color: #7291b4; font-size: 9px; font-weight: 800; }
-.report-entry-heading h2 { margin: 0; color: #263b55; font-size: 16px; }
-.report-entry-heading p { margin: 4px 0 0; color: #8493a5; font-size: 11px; }
-.report-kambal-shawl-form {
-  display: grid;
-  grid-template-columns: 150px 190px minmax(180px, 1fr) auto;
-  gap: 10px;
-  align-items: end;
-}
-.report-kambal-shawl-form label { display: grid; gap: 6px; color: #65758a; font-size: 10px; font-weight: 700; }
-.report-kambal-shawl-form input,
-.report-kambal-shawl-form select,
-.report-kambal-shawl-form textarea { width: 100%; border: 1px solid #dbe4ef; border-radius: 9px; outline: 0; background: #fff; color: #40546d; font: 500 12px/1.4 "DM Sans", sans-serif; }
-.report-kambal-shawl-form input,
-.report-kambal-shawl-form select { height: 40px; padding: 0 10px; }
-.report-kambal-shawl-form textarea { height: 40px; resize: none; padding: 9px 10px; }
-.report-kambal-shawl-form input:focus,
-.report-kambal-shawl-form select:focus,
-.report-kambal-shawl-form textarea:focus { border-color: #739cce; box-shadow: 0 0 0 3px #6485b524; }
-.report-kambal-shawl-form .button { height: 40px; white-space: nowrap; }
-.report-kambal-shawl-panel > .expense-message { grid-column: 2; margin: 7px 0 0; }
 .expense-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); align-items: stretch; gap: 17px; }
 .expense-form-panel { padding: 21px; }
 .expense-form { display: grid; gap: 15px; margin-top: 18px; }
@@ -1393,20 +1363,6 @@ body { background: radial-gradient(ellipse at 86% 4%, #dbe8ff 0, transparent 30%
     min-width: 0;
   }
 
-  .report-kambal-shawl-panel {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .report-kambal-shawl-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .report-entry-remarks,
-  .report-kambal-shawl-form .button {
-    grid-column: 1 / -1;
-  }
-  .report-kambal-shawl-panel > .expense-message {
-    grid-column: 1;
-  }
   .report-range-toolbar { align-items: flex-start; flex-direction: column; }
   .report-range-controls { width: 100%; flex-wrap: wrap; }
   .report-range-controls label { flex: 1 1 calc(50% - 20px); }

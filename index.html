@@ -230,25 +230,6 @@
                 </div>
               </div>
             </section>
-            <section class="panel report-kambal-shawl-panel">
-              <div class="report-entry-heading">
-                <div><span class="report-entry-kicker">QUICK ENTRY</span><h2>Kambal/Shawl expense</h2><p>Add an outgoing directly from reports.</p></div>
-              </div>
-              <form id="report-kambal-shawl-form" class="report-kambal-shawl-form">
-                <label>Amount (₹)<input id="report-kambal-shawl-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="500" required /></label>
-                <label>Type
-                  <select id="report-kambal-shawl-type" required>
-                    <option value="">Choose type</option>
-                    <option>Kambal</option>
-                    <option>Shawl</option>
-                    <option>Kambal &amp; Shawl</option>
-                  </select>
-                </label>
-                <label class="report-entry-remarks">Remarks<textarea id="report-kambal-shawl-description" rows="2" maxlength="300" placeholder="Optional details"></textarea></label>
-                <button id="save-report-kambal-shawl-button" class="button button-primary" type="submit">Add expense <span>→</span></button>
-              </form>
-              <p id="report-kambal-shawl-message" class="expense-message" aria-live="polite"></p>
-            </section>
             <div class="stats-grid report-stats">
               <article class="stat-card stat-highlight"><div class="stat-top"><span>Today</span><span class="stat-icon">₹</span></div><strong id="report-today">₹0</strong><div class="stat-foot"><span id="report-today-count">0 bills</span></div></article>
               <article class="stat-card"><div class="stat-top"><span>Yesterday</span><span class="stat-icon icon-lilac">◷</span></div><strong id="report-yesterday">₹0</strong><div class="stat-foot"><span id="report-yesterday-count">0 bills yesterday</span></div></article>
@@ -290,8 +271,7 @@
                       <option value="all">All reports</option>
                       <option value="standard">99 Mall bills</option>
                       <option value="manual">Manual bills</option>
-                      <option value="expense">Misc. expenses</option>
-                      <option value="kambal-shawl">Kambal/Shawl expenses</option>
+                      <option value="expense">All expenses</option>
                       <option value="goldmedal">Goldmedal Electrical</option>
                     </select>
                   </label>

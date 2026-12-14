@@ -627,7 +627,7 @@ function renderSalesTable(sales) {
   }
   if (selectedCategory === "goldmedal") {
     container.innerHTML = `
-      <table class="sales-table expense-table">
+      <table class="sales-table expense-table goldmedal-table">
         <thead><tr><th>Bill</th><th>Date</th><th>Time</th><th>Remarks</th><th>Amount</th><th>Action</th></tr></thead>
         <tbody>${pageRecords.map((sale) => `
           <tr>
@@ -1594,6 +1594,22 @@ function setProject(project, page) {
   refreshLiveSalesReport();
 }
 
+function restoreCachedReportData() {
+  try {
+    if (activeProject === "aimur-goldmedal") {
+      const cachedGoldmedal = JSON.parse(window.sessionStorage.getItem("99mall:goldmedal-sales-cache") || "[]");
+      if (Array.isArray(cachedGoldmedal)) goldmedalSales = cachedGoldmedal;
+    } else {
+      const cachedSales = JSON.parse(window.sessionStorage.getItem("99mall:sales-cache") || "[]");
+      const cachedExpenses = JSON.parse(window.sessionStorage.getItem("99mall:expenses-cache") || "[]");
+      if (Array.isArray(cachedSales)) sales = cachedSales;
+      if (Array.isArray(cachedExpenses)) expenses = cachedExpenses;
+    }
+  } catch (error) {
+    console.warn("Could not restore cached report data:", error);
+  }
+}
+
 async function enterApp() {
   if (!auth.currentUser) {
     authScreen.classList.remove("hidden");
@@ -1630,6 +1646,10 @@ async function enterApp() {
 
   // Render the checkout immediately; Firestore requests must not block login.
   setPage(currentPage, { updateHistory: false });
+  restoreCachedReportData();
+  updateDashboard();
+  renderExpenses();
+  renderGoldmedalSales();
 
   const loadData = activeProject === "aimur-goldmedal"
     ? [loadGoldmedalSales()]
@@ -1838,6 +1858,11 @@ async function loadSales() {
         time: timeParts ? `${timeParts.hour}:${timeParts.minute}` : data.time,
       };
     }).sort((a, b) => createdAtMillis(b.createdAt) - createdAtMillis(a.createdAt));
+    try {
+      window.sessionStorage.setItem("99mall:sales-cache", JSON.stringify(sales));
+    } catch (error) {
+      console.warn("Could not cache sales data:", error);
+    }
     clearDataLoadError("sales");
   } catch (error) {
     console.error("Could not load sales:", error);
@@ -1862,6 +1887,11 @@ async function loadExpenses() {
       if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
       return createdAtMillis(b.createdAt) - createdAtMillis(a.createdAt);
     });
+    try {
+      window.sessionStorage.setItem("99mall:expenses-cache", JSON.stringify(expenses));
+    } catch (error) {
+      console.warn("Could not cache expense data:", error);
+    }
     clearDataLoadError("expenses");
   } catch (error) {
     console.error("Could not load expenses:", error);
@@ -1887,6 +1917,11 @@ async function loadGoldmedalSales() {
       if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
       return createdAtMillis(b.createdAt) - createdAtMillis(a.createdAt);
     });
+    try {
+      window.sessionStorage.setItem("99mall:goldmedal-sales-cache", JSON.stringify(goldmedalSales));
+    } catch (error) {
+      console.warn("Could not cache Goldmedal data:", error);
+    }
     clearDataLoadError("goldmedal_sales");
   } catch (error) {
     console.error("Could not load Goldmedal sales:", error);

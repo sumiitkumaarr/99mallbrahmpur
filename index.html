@@ -238,10 +238,10 @@
             </div>
             <section class="panel daily-report-panel">
               <div class="panel-heading daily-report-heading">
-                <div><h2>Daily report</h2><p id="daily-report-date">Choose a date to view its daily report.</p></div>
+                <div><h2>Selected day report</h2><p id="daily-report-date">Select any date to calculate that day's amount, bills and items.</p></div>
                 <div class="daily-date-controls">
-                  <label class="filter-label">Daily calendar<input id="sales-date-filter" type="date" /></label>
-                  <label class="filter-label">Choose a day
+                  <label class="filter-label">Select a date<input id="sales-date-filter" type="date" /></label>
+                  <label class="filter-label">Or choose a day with sales
                     <select id="daily-report-day-select">
                       <option value="">Choose a day with sales</option>
                     </select>
@@ -250,17 +250,19 @@
                 </div>
               </div>
               <div class="daily-report-stats">
-                <article><span>Total amount</span><strong id="daily-report-total">—</strong></article>
+                <article class="daily-report-total"><span>Total amount for selected day</span><strong id="daily-report-total">—</strong></article>
                 <article><span>Bills</span><strong id="daily-report-bills">—</strong></article>
                 <article><span>Items sold</span><strong id="daily-report-items">—</strong></article>
               </div>
             </section>
             <section class="panel sales-chart-panel">
               <div class="panel-heading sales-chart-heading">
-                <div><h2>Report trend</h2><p id="sales-chart-period">Daily totals for the last 7 days</p></div>
-                <span class="chart-legend"><span></span>Amount</span>
+                <div><h2>Report trends</h2><p id="sales-chart-period">Total amount for all available records</p></div>
               </div>
-              <div id="daily-sales-chart" class="daily-sales-chart" role="img" aria-label="Daily sales bar chart for the last 7 days"></div>
+              <div id="sales-trend-summary" class="sales-trend-summary" aria-live="polite">
+                <div class="sales-trend-total"><span>Total amount</span><strong id="sales-trend-total">₹0</strong></div>
+                <div class="sales-trend-count"><span id="sales-trend-count-label">Records included</span><strong id="sales-trend-count">0</strong></div>
+              </div>
             </section>
             <section class="panel sales-panel">
               <div class="panel-heading sales-heading"><div><h2>All records</h2><p id="sales-subtitle">Records matching the selected report type and filters</p></div>

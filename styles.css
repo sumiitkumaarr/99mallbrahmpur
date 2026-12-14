@@ -246,12 +246,18 @@ button { cursor: pointer; }
 .daily-report-stats article { display: grid; gap: 7px; border: 1px solid #eeecf3; border-radius: 11px; padding: 14px 16px; background: #fbfaff; }
 .daily-report-stats article span { color: #777783; font-size: 12px; }
 .daily-report-stats article strong { color: #302e39; font: 800 22px/1.2 "Manrope", sans-serif; }
+.daily-report-stats .daily-report-total { border-color: #dfd9ff; background: linear-gradient(120deg, #f8f6ff, #f4f8ff); }
+.daily-report-total strong { color: #5b48bd; font-size: 26px; overflow-wrap: anywhere; }
 .sales-chart-panel { margin-bottom: 17px; padding: 21px 22px 18px; }
 .sales-chart-heading { margin-bottom: 14px; }
 .sales-chart-heading h2 { margin: 0; color: #34333d; font: 700 18px/1.4 "Manrope", sans-serif; }
 .sales-chart-heading p { margin: 4px 0 0; color: #858591; font-size: 12px; }
-.chart-legend { display: flex; align-items: center; gap: 7px; color: #777783; font-size: 11px; }
-.chart-legend span { width: 9px; height: 9px; border-radius: 3px; background: #7657e7; }
+.sales-trend-summary { display: grid; grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr); gap: 12px; }
+.sales-trend-summary > div { display: grid; align-content: center; gap: 8px; min-height: 112px; border: 1px solid #eeecf3; border-radius: 12px; padding: 18px 20px; background: #fbfaff; }
+.sales-trend-summary span { color: #777783; font-size: 12px; font-weight: 600; }
+.sales-trend-summary strong { color: #302e39; font: 800 24px/1.2 "Manrope", sans-serif; overflow-wrap: anywhere; }
+.sales-trend-total { background: linear-gradient(120deg, #f8f6ff, #f4f8ff) !important; }
+.sales-trend-total strong { color: #5b48bd; font-size: 30px; }
 .daily-sales-chart { width: 100%; height: 220px; min-height: 220px; }
 .sales-table { width: 100%; border-collapse: collapse; text-align: left; }
 .sales-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
@@ -469,9 +475,13 @@ button { cursor: pointer; }
   .daily-report-stats article { min-width: 0; gap: 6px; padding: 10px 8px; }
   .daily-report-stats article span { font-size: 9px; }
   .daily-report-stats article strong { overflow-wrap: anywhere; font-size: 16px; }
+  .daily-report-stats .daily-report-total strong { font-size: 19px; }
   .goldmedal-daily-panel .daily-report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daily-report-shortcuts .date-shortcut { min-height: 40px; }
   .sales-chart-panel { padding: 16px 12px 14px; }
+  .sales-trend-summary { grid-template-columns: 1fr; gap: 8px; }
+  .sales-trend-summary > div { min-height: 88px; padding: 14px; }
+  .sales-trend-total strong { font-size: 26px; }
   .daily-sales-chart { height: 190px; min-height: 190px; }
   .sales-table th,.sales-table td { padding: 10px 7px; font-size: 10px; }
   .sales-table .button { min-height: 36px; }
@@ -513,6 +523,30 @@ button { cursor: pointer; }
   .topbar { gap: 5px; padding-right: 10px; padding-left: 10px; }
   .project-switcher { flex-basis: 110px; }
   .project-switch-button { flex: 1; min-width: 0; padding-right: 4px; padding-left: 4px; font-size: 9px; }
+}
+@media (max-width: 1100px) {
+  .report-range-toolbar { align-items: stretch; flex-direction: column; gap: 12px; }
+  .report-range-title { min-width: 0; }
+  .report-range-controls { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .report-range-controls label,
+  .report-range-controls input { width: 100%; min-width: 0; }
+  .report-range-arrow { display: none; }
+  .report-range-presets { display: grid; grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  .report-range-presets .date-shortcut { width: 100%; min-width: 0; padding: 0 6px; font-size: 10px; white-space: nowrap; }
+  .daily-report-stats { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .daily-report-heading { gap: 14px; }
+  .daily-date-controls { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .daily-date-controls .filter-label { min-width: 0; flex: initial; }
+  .daily-date-controls input,
+  .daily-date-controls select { width: 100%; min-width: 0; padding-right: 7px; padding-left: 7px; font-size: 11px; }
+  .daily-report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily-report-stats .daily-report-total { grid-column: 1 / -1; }
+  .daily-report-stats article.daily-report-total strong { font-size: 22px; }
+}
+@media (max-width: 480px) {
+  .daily-date-controls { grid-template-columns: minmax(0, 1fr); }
   #page-breadcrumb { max-width: 58px; font-size: 9px; }
 }
 @media (max-width: 680px) {

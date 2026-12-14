@@ -459,7 +459,7 @@ function updateDashboard() {
     $("#billing-recent-sales").innerHTML = '<div class="empty-state">Sales data could not be loaded.</div>';
     renderSalesTable([]);
     renderDailyReport([]);
-    renderDailySalesChart([]);
+    renderSalesTrendSummary([]);
     return;
   }
 
@@ -494,7 +494,7 @@ function updateDashboard() {
   renderSalesList($("#billing-recent-sales"), recentBills.slice(0, 8));
   renderSalesTable(sortedSales);
   renderDailyReport(sortedSales);
-  renderDailySalesChart(sortedSales);
+  renderSalesTrendSummary(sortedSales);
 }
 
 function renderSalesTable(sales) {
@@ -649,7 +649,7 @@ function renderDailyReport(sales) {
     daySelect.value = date;
 
     const daySales = reportSales.filter((sale) => sale.date === date);
-    label.textContent = `Daily report for ${formatDate(date)}`;
+    label.textContent = `Showing totals for ${formatDate(date)}`;
     $("#daily-report-total").textContent = formatCurrency(
       daySales.reduce((total, sale) => total + sale.total, 0),
     );
@@ -659,155 +659,39 @@ function renderDailyReport(sales) {
     );
 }
 
-function renderDailySalesChart(sales) {
+function renderSalesTrendSummary(sales) {
     const rangeFrom = $("#sales-date-from")?.value || "";
     const rangeTo = $("#sales-date-to")?.value || "";
-    const selectedDate = $("#sales-date-filter").value;
     const reportSales = salesByCategory(sales);
-    const rangeValid = dateRangeIsValid(rangeFrom, rangeTo);
-    const rangedSales = rangeValid
-      ? filterByDateRange(reportSales, rangeFrom, rangeTo)
-      : [];
-    if (!rangeValid) {
-      $("#sales-chart-period").textContent = "Choose an end date on or after the start date.";
-      const chart = $("#daily-sales-chart");
-      window.echarts?.getInstanceByDom(chart)?.dispose();
-      chart.innerHTML = '<div class="sales-empty">Invalid date range.</div>';
-      return;
-    }
-    const endDate = rangeTo
-      ? new Date(`${rangeTo}T00:00:00`)
-      : selectedDate
-        ? new Date(`${selectedDate}T00:00:00`)
-        : new Date();
-    const startDate = rangeFrom
-      ? new Date(`${rangeFrom}T00:00:00`)
-      : new Date(endDate);
-    if (!rangeFrom) startDate.setDate(startDate.getDate() - 6);
-    const days = [];
+    const total = $("#sales-trend-total");
+    const count = $("#sales-trend-count");
 
-    for (let date = new Date(startDate); date <= endDate; date.setDate(date.getDate() + 1)) {
-      const key = localDateKey(date);
-      const daySales = rangedSales.filter((sale) => sale.date === key);
-      days.push({
-        key,
-        date: new Date(date),
-        total: daySales.reduce((sum, sale) => sum + sale.total, 0),
-        bills: daySales.length,
-      });
-    }
-
-    const maxTotal = Math.max(1, ...days.map((day) => day.total));
-    const shortCurrency = new Intl.NumberFormat("en-IN", {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    });
-    const rangeStart = formatDate(days[0].key);
-    const rangeEnd = formatDate(days[days.length - 1].key);
-    $("#sales-chart-period").textContent = `Daily totals from ${rangeStart} to ${rangeEnd}`;
-    const chart = $("#daily-sales-chart");
     if (dataLoadErrors.has("sales")) {
-      window.echarts?.getInstanceByDom(chart)?.dispose();
-      chart.innerHTML = '<div class="sales-empty">Sales chart is unavailable until the data can be loaded.</div>';
-      return;
-    }
-    const labels = days.map((day) =>
-      new Intl.DateTimeFormat("en-IN", { weekday: "short" }).format(day.date),
-    );
-    const fullLabels = days.map((day) =>
-      new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(day.date),
-    );
-    chart.setAttribute("aria-label", days.map((day) =>
-      `${formatDate(day.key)}: ${formatCurrency(day.total)}, ${day.bills} bills`
-    ).join(". "));
-
-    if (!window.echarts) {
-      chart.innerHTML = '<div class="sales-empty">Sales chart could not be loaded. Please refresh the page.</div>';
+      $("#sales-chart-period").textContent = "Sales data is unavailable.";
+      total.textContent = "—";
+      count.textContent = "—";
       return;
     }
 
-    chart.querySelector(".sales-empty")?.remove();
-    const instance = echarts.getInstanceByDom(chart) || echarts.init(chart, null, { renderer: "canvas" });
-    instance.setOption({
-      animationDuration: 650,
-      animationEasing: "cubicOut",
-      textStyle: { fontFamily: "DM Sans, sans-serif", color: "#798392" },
-      grid: { top: 46, right: 12, bottom: 48, left: 48 },
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: "rgba(90, 92, 86, 0.08)" } },
-        backgroundColor: "rgba(255, 255, 255, 0.96)",
-        borderColor: "#dfe6f0",
-        borderWidth: 1,
-        padding: [10, 12],
-        textStyle: { color: "#353b45", fontSize: 12 },
-        extraCssText: "border-radius:10px;box-shadow:0 12px 30px rgba(38,54,80,.12)",
-        formatter(params) {
-          const point = params[0];
-          const index = point.dataIndex;
-          const day = days[index];
-          return `<div style="font-weight:700;margin-bottom:5px">${formatDate(day.key)}</div>
-            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#686b65;margin-right:7px"></span>
-            Sales <b style="margin-left:8px">${formatCurrency(day.total)}</b>
-            <div style="color:#8b94a0;margin-top:4px">${day.bills} ${day.bills === 1 ? "bill" : "bills"}</div>`;
-        },
-      },
-      xAxis: {
-        type: "category",
-        data: labels,
-        axisLine: { lineStyle: { color: "#e7ebf2" } },
-        axisTick: { show: false },
-        axisLabel: {
-          margin: 12,
-          color: "#687080",
-          fontSize: 11,
-          fontWeight: 600,
-          formatter(value, index) {
-            return `${value}\n${fullLabels[index]}`;
-          },
-          rich: {},
-        },
-      },
-      yAxis: {
-        type: "value",
-        min: 0,
-        max: maxTotal,
-        splitNumber: 4,
-        axisLabel: {
-          margin: 10,
-          color: "#98a0aa",
-          fontSize: 10,
-          formatter(value) {
-            if (value === 0) return "₹0";
-            return `₹${shortCurrency.format(value)}`;
-          },
-        },
-        splitLine: { lineStyle: { color: "#edf0f4", type: "dashed" } },
-      },
-      series: [{
-        name: "Sales",
-        type: "bar",
-        barMaxWidth: 42,
-        data: days.map((day, index) => ({
-          value: day.total,
-          itemStyle: {
-            borderRadius: [8, 8, 3, 3],
-            color: index === days.length - 1
-              ? new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: "#898b84" },
-                  { offset: 1, color: "#5c5f59" },
-                ])
-              : new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: "#d0cfc8" },
-                  { offset: 1, color: "#a5a59d" },
-                ]),
-          },
-        })),
-        emphasis: {
-          itemStyle: { borderRadius: [8, 8, 3, 3], shadowBlur: 12, shadowColor: "rgba(75,77,71,.16)" },
-        },
-      }],
-    }, true);
+    if (!dateRangeIsValid(rangeFrom, rangeTo)) {
+      $("#sales-chart-period").textContent = "Choose an end date on or after the start date.";
+      total.textContent = "—";
+      count.textContent = "—";
+      return;
+    }
+
+    const filteredRecords = filterByDateRange(reportSales, rangeFrom, rangeTo);
+    const rangeDescription = dateRangeDescription(rangeFrom, rangeTo);
+    $("#sales-chart-period").textContent = rangeDescription
+      ? `Total for ${rangeDescription}`
+      : "Total for all available records";
+    total.textContent = formatCurrency(
+      filteredRecords.reduce((sum, record) => sum + record.total, 0),
+    );
+    count.textContent = String(filteredRecords.length);
+    $("#sales-trend-count-label").textContent = $("#sales-category-filter").value === "all"
+      ? "Records included"
+      : "Bills included";
 }
 
 function setGoldmedalReportDate(date) {
@@ -1415,6 +1299,9 @@ function refreshDateReport() {
     const sortedSales = [...sales].sort((a, b) => createdAtMillis(b.createdAt) - createdAtMillis(a.createdAt));
     const dateFrom = $("#sales-date-from").value;
     const dateTo = $("#sales-date-to").value;
+    if (dateFrom && dateFrom === dateTo) {
+      $("#sales-date-filter").value = dateFrom;
+    }
     const rangeLabel = $("#report-range-label");
     if (rangeLabel) {
       rangeLabel.textContent = dateFrom && dateTo
@@ -1445,7 +1332,7 @@ function refreshDateReport() {
     });
     renderSalesTable(sortedSales);
     renderDailyReport(sortedSales);
-    renderDailySalesChart(sortedSales);
+    renderSalesTrendSummary(sortedSales);
 }
 
 function setPage(page, { updateHistory = true } = {}) {
@@ -2474,7 +2361,7 @@ $("#clear-expense-filter").addEventListener("click", () => {
 });
 let chartResizeFrame = 0;
 function resizeCharts() {
-  const charts = [$("#daily-sales-chart"), $("#goldmedal-sales-chart")];
+  const charts = [$("#goldmedal-sales-chart")];
   charts.forEach((chart) => {
     window.echarts?.getInstanceByDom(chart)?.resize();
   });

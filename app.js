@@ -460,6 +460,7 @@ function updateDashboard() {
     renderSalesTable([]);
     renderDailyReport([]);
     renderSalesTrendSummary([]);
+    renderSalesDailyChart([]);
     return;
   }
 
@@ -495,6 +496,7 @@ function updateDashboard() {
   renderSalesTable(sortedSales);
   renderDailyReport(sortedSales);
   renderSalesTrendSummary(sortedSales);
+  renderSalesDailyChart(sortedSales);
 }
 
 function renderSalesTable(sales) {
@@ -692,6 +694,146 @@ function renderSalesTrendSummary(sales) {
     $("#sales-trend-count-label").textContent = $("#sales-category-filter").value === "all"
       ? "Records included"
       : "Bills included";
+}
+
+function renderSalesDailyChart(sales) {
+  const chart = $("#sales-daily-sales-chart");
+  const rangeFrom = $("#sales-date-from")?.value || "";
+  const rangeTo = $("#sales-date-to")?.value || "";
+  const reportSales = salesByCategory(sales);
+  const showEmpty = (message) => {
+    window.echarts?.getInstanceByDom(chart)?.dispose();
+    chart.innerHTML = `<div class="sales-empty">${message}</div>`;
+  };
+
+  if (dataLoadErrors.has("sales")) {
+    $("#sales-daily-chart-period").textContent = "Sales data is unavailable.";
+    showEmpty("Sales chart is unavailable until the data can be loaded.");
+    return;
+  }
+  if (!dateRangeIsValid(rangeFrom, rangeTo)) {
+    $("#sales-daily-chart-period").textContent = "Choose an end date on or after the start date.";
+    showEmpty("Invalid date range.");
+    return;
+  }
+
+  const filteredRecords = filterByDateRange(reportSales, rangeFrom, rangeTo);
+  const availableDates = reportSales
+    .map((record) => record.date)
+    .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date || ""))
+    .sort();
+  const firstDate = rangeFrom || availableDates[0];
+  const lastDate = rangeTo || availableDates[availableDates.length - 1];
+  if (!firstDate || !lastDate || firstDate > lastDate) {
+    $("#sales-daily-chart-period").textContent = "No daily sales for the selected period.";
+    showEmpty("No sales records are available for this period.");
+    return;
+  }
+
+  const totalsByDate = new Map();
+  const countsByDate = new Map();
+  filteredRecords.forEach((record) => {
+    totalsByDate.set(record.date, (totalsByDate.get(record.date) || 0) + record.total);
+    countsByDate.set(record.date, (countsByDate.get(record.date) || 0) + 1);
+  });
+
+  const days = [];
+  const start = new Date(`${firstDate}T00:00:00Z`);
+  const end = new Date(`${lastDate}T00:00:00Z`);
+  for (const date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+    const key = date.toISOString().slice(0, 10);
+    days.push({
+      key,
+      total: totalsByDate.get(key) || 0,
+      records: countsByDate.get(key) || 0,
+    });
+  }
+
+  $("#sales-daily-chart-period").textContent =
+    `Daily totals from ${formatDate(firstDate)} to ${formatDate(lastDate)} · Drag the slider to browse`;
+  chart.setAttribute("aria-label",
+    `Daily sales totals from ${formatDate(firstDate)} to ${formatDate(lastDate)}. Drag the slider to browse dates.`,
+  );
+  if (!window.echarts) {
+    showEmpty("Sales chart could not be loaded. Please refresh the page.");
+    return;
+  }
+
+  const shortCurrency = new Intl.NumberFormat("en-IN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const instance = echarts.getInstanceByDom(chart) || echarts.init(chart, null, { renderer: "canvas" });
+  instance.setOption({
+    animationDuration: 450,
+    textStyle: { fontFamily: "DM Sans, sans-serif", color: "#798392" },
+    grid: { top: 24, right: 16, bottom: 68, left: 52 },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      formatter(params) {
+        const day = days[params[0].dataIndex];
+        return `<b>${formatDate(day.key)}</b><br/>Sales: ${formatCurrency(day.total)}<br/>${day.records} ${day.records === 1 ? "record" : "records"}`;
+      },
+    },
+    dataZoom: [
+      { type: "inside", xAxisIndex: 0, filterMode: "none" },
+      {
+        type: "slider",
+        xAxisIndex: 0,
+        height: 22,
+        bottom: 8,
+        startValue: Math.max(0, days.length - 14),
+        endValue: days.length - 1,
+        showDetail: false,
+        brushSelect: false,
+        borderColor: "#dce5ef",
+        backgroundColor: "#f2f5f9",
+        fillerColor: "rgba(91, 112, 145, 0.18)",
+        handleStyle: { color: "#637b9b", borderColor: "#fff" },
+      },
+    ],
+    xAxis: {
+      type: "category",
+      data: days.map((day) => day.key),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: "#e7ebf2" } },
+      axisLabel: {
+        interval: "auto",
+        color: "#687080",
+        fontSize: 10,
+        formatter(value) {
+          const [, month, date] = value.split("-");
+          return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" })
+            .format(new Date(2000, Number(month) - 1, Number(date)));
+        },
+      },
+    },
+    yAxis: {
+      type: "value",
+      min: 0,
+      minInterval: 1,
+      axisLabel: {
+        color: "#8a94a2",
+        formatter(value) {
+          return value === 0 ? "₹0" : `₹${shortCurrency.format(value)}`;
+        },
+      },
+      splitLine: { lineStyle: { color: "#edf0f4", type: "dashed" } },
+    },
+    series: [{
+      name: "Daily total",
+      type: "bar",
+      barMaxWidth: 32,
+      data: days.map((day, index) => ({
+        value: day.total,
+        itemStyle: {
+          borderRadius: [6, 6, 0, 0],
+          color: index === days.length - 1 ? "#5d789d" : "#a8bad0",
+        },
+      })),
+    }],
+  }, true);
 }
 
 function setGoldmedalReportDate(date) {
@@ -1333,6 +1475,7 @@ function refreshDateReport() {
     renderSalesTable(sortedSales);
     renderDailyReport(sortedSales);
     renderSalesTrendSummary(sortedSales);
+    renderSalesDailyChart(sortedSales);
 }
 
 function setPage(page, { updateHistory = true } = {}) {
@@ -2272,13 +2415,20 @@ $("#print-bill-button").addEventListener("click", () => {
     showSavedDialog: true,
   });
 });
-$("#sales-date-filter").addEventListener("input", (event) => {
+$("#sales-date-filter").addEventListener("change", (event) => {
   $("#sales-date-from").value = event.currentTarget.value;
   $("#sales-date-to").value = event.currentTarget.value;
   refreshDateReport();
 });
-["#sales-date-from", "#sales-date-to"].forEach((selector) => {
-  $(selector).addEventListener("input", refreshDateReport);
+["#sales-date-from", "#sales-date-to"].forEach((selector, index) => {
+  const dateInput = $(selector);
+  dateInput.addEventListener("change", (event) => {
+    const otherDateInput = $(index === 0 ? "#sales-date-to" : "#sales-date-from");
+    if (event.currentTarget.value && !otherDateInput.value) {
+      otherDateInput.value = event.currentTarget.value;
+    }
+    refreshDateReport();
+  });
 });
 $("#bill-search-input").addEventListener("input", refreshDateReport);
 $("#sales-category-filter").addEventListener("change", updateDashboard);
@@ -2361,7 +2511,7 @@ $("#clear-expense-filter").addEventListener("click", () => {
 });
 let chartResizeFrame = 0;
 function resizeCharts() {
-  const charts = [$("#goldmedal-sales-chart")];
+  const charts = [$("#goldmedal-sales-chart"), $("#sales-daily-sales-chart")];
   charts.forEach((chart) => {
     window.echarts?.getInstanceByDom(chart)?.resize();
   });

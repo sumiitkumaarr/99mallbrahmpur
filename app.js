@@ -458,7 +458,6 @@ function updateDashboard() {
     ].forEach((selector) => { $(selector).textContent = "Unavailable"; });
     $("#billing-recent-sales").innerHTML = '<div class="empty-state">Sales data could not be loaded.</div>';
     renderSalesTable([]);
-    renderDailyReport([]);
     renderSalesTrendSummary([]);
     renderSalesDailyChart([]);
     return;
@@ -494,7 +493,6 @@ function updateDashboard() {
   $("#billing-recent-filter-label").textContent = $("#sales-category-filter").selectedOptions[0].textContent;
   renderSalesList($("#billing-recent-sales"), recentBills.slice(0, 8));
   renderSalesTable(sortedSales);
-  renderDailyReport(sortedSales);
   renderSalesTrendSummary(sortedSales);
   renderSalesDailyChart(sortedSales);
 }
@@ -622,43 +620,6 @@ function renderSalesTable(sales) {
           : `<button class="button button-danger delete-sale-button" type="button" data-delete-sale="${escapeHTML(sale.firestoreId)}" aria-label="Delete bill ${escapeHTML(sale.id)}">Delete</button>`}</td></tr>
       `).join("")}</tbody>
     </table>`;
-}
-
-function renderDailyReport(sales) {
-    if (dataLoadErrors.has("sales")) {
-      $("#daily-report-date").textContent = "Sales data is unavailable.";
-      $("#daily-report-total").textContent = "—";
-      $("#daily-report-bills").textContent = "—";
-      $("#daily-report-items").textContent = "—";
-      return;
-    }
-
-    const selectedDate = $("#sales-date-filter").value;
-    const date = selectedDate || localDateKey();
-    const reportSales = salesByCategory(sales);
-    const label = $("#daily-report-date");
-    const daySelect = $("#daily-report-day-select");
-    const dates = [...new Set([...reportSales.map((sale) => sale.date), date].filter(Boolean))].sort().reverse();
-    daySelect.replaceChildren(new Option("Choose a day with sales", ""));
-    dates.forEach((day) => {
-      const daySales = reportSales.filter((sale) => sale.date === day);
-      const total = daySales.reduce((sum, sale) => sum + sale.total, 0);
-      daySelect.add(new Option(
-        `${formatDate(day)} — ${formatCurrency(total)}, ${daySales.length} bills`,
-        day,
-      ));
-    });
-    daySelect.value = date;
-
-    const daySales = reportSales.filter((sale) => sale.date === date);
-    label.textContent = `Showing totals for ${formatDate(date)}`;
-    $("#daily-report-total").textContent = formatCurrency(
-      daySales.reduce((total, sale) => total + sale.total, 0),
-    );
-    $("#daily-report-bills").textContent = String(daySales.length);
-    $("#daily-report-items").textContent = String(
-      daySales.reduce((total, sale) => total + sale.quantity, 0),
-    );
 }
 
 function renderSalesTrendSummary(sales) {
@@ -1441,9 +1402,6 @@ function refreshDateReport() {
     const sortedSales = [...sales].sort((a, b) => createdAtMillis(b.createdAt) - createdAtMillis(a.createdAt));
     const dateFrom = $("#sales-date-from").value;
     const dateTo = $("#sales-date-to").value;
-    if (dateFrom && dateFrom === dateTo) {
-      $("#sales-date-filter").value = dateFrom;
-    }
     const rangeLabel = $("#report-range-label");
     if (rangeLabel) {
       rangeLabel.textContent = dateFrom && dateTo
@@ -1473,7 +1431,6 @@ function refreshDateReport() {
       button.classList.toggle("active", active);
     });
     renderSalesTable(sortedSales);
-    renderDailyReport(sortedSales);
     renderSalesTrendSummary(sortedSales);
     renderSalesDailyChart(sortedSales);
 }
@@ -2201,28 +2158,24 @@ document.addEventListener("click", (event) => {
   } else if (target.dataset.authView) {
     showAuth(target.dataset.authView);
   } else if (target.dataset.salesDate) {
-    const filter = $("#sales-date-filter");
+    let selectedDate = "";
     if (target.dataset.salesDate === "today") {
-      filter.value = localDateKey();
+      selectedDate = localDateKey();
     } else if (target.dataset.salesDate === "yesterday") {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
-      filter.value = localDateKey(yesterday);
+      selectedDate = localDateKey(yesterday);
     } else if (target.dataset.salesDate === "two-days-ago") {
       const twoDaysAgo = new Date();
       twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-      filter.value = localDateKey(twoDaysAgo);
-    } else {
-      filter.value = "";
-      $("#bill-search-input").value = "";
+      selectedDate = localDateKey(twoDaysAgo);
     }
-    $("#sales-date-from").value = filter.value;
-    $("#sales-date-to").value = filter.value;
+    $("#sales-date-from").value = selectedDate;
+    $("#sales-date-to").value = selectedDate;
     refreshDateReport();
   } else if (target.dataset.salesReset) {
     $("#sales-date-from").value = "";
     $("#sales-date-to").value = "";
-    $("#sales-date-filter").value = "";
     $("#bill-search-input").value = "";
     refreshDateReport();
   } else if (target.dataset.salesRange) {
@@ -2246,7 +2199,6 @@ document.addEventListener("click", (event) => {
     }
     $("#sales-date-from").value = from;
     $("#sales-date-to").value = to;
-    $("#sales-date-filter").value = range === "today" ? to : "";
     refreshDateReport();
   } else if (target.dataset.expenseDate) {
     const date = new Date();
@@ -2415,11 +2367,6 @@ $("#print-bill-button").addEventListener("click", () => {
     showSavedDialog: true,
   });
 });
-$("#sales-date-filter").addEventListener("change", (event) => {
-  $("#sales-date-from").value = event.currentTarget.value;
-  $("#sales-date-to").value = event.currentTarget.value;
-  refreshDateReport();
-});
 ["#sales-date-from", "#sales-date-to"].forEach((selector, index) => {
   const dateInput = $(selector);
   dateInput.addEventListener("change", (event) => {
@@ -2448,12 +2395,6 @@ document.addEventListener("visibilitychange", () => {
 window.setInterval(refreshLiveSalesReport, 60000);
 $("#delete-password-cancel").addEventListener("click", () => {
   $("#delete-password-dialog").close("cancel");
-});
-$("#daily-report-day-select").addEventListener("change", (event) => {
-  $("#sales-date-filter").value = event.currentTarget.value;
-  $("#sales-date-from").value = event.currentTarget.value;
-  $("#sales-date-to").value = event.currentTarget.value;
-  refreshDateReport();
 });
 $("#expense-form").addEventListener("submit", saveExpense);
 $("#kambal-shawl-form").addEventListener("submit", saveKambalShawlExpense);

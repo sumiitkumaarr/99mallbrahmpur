@@ -93,6 +93,8 @@ let sales = [];
 let expenses = [];
 let goldmedalSales = [];
 let billPendingSave = true;
+let salesTablePage = 1;
+let salesSearchTimer = null;
 const dataLoadErrors = new Map();
 const dataLoadLabels = {
   sales: "sales",
@@ -556,12 +558,46 @@ function renderSalesTable(sales) {
       : `<div class="sales-empty">No ${category === "all" ? "report records" : "bills"} found.</div>`;
     return;
   }
+  const pageSize = 20;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  salesTablePage = Math.min(Math.max(1, salesTablePage), totalPages);
+  const pageStart = (salesTablePage - 1) * pageSize;
+  const pageRecords = filtered.slice(pageStart, pageStart + pageSize);
+  const pagination = (() => {
+    const pageButton = (page, label = String(page), extraClass = "") =>
+      `<button type="button" class="table-page-button ${extraClass}${page === salesTablePage ? " active" : ""}" data-sales-page="${page}" aria-label="Go to page ${page}" ${page === salesTablePage ? 'aria-current="page"' : ""}>${label}</button>`;
+    const pages = [];
+    const first = 1;
+    const last = totalPages;
+    if (last <= 7) {
+      for (let page = first; page <= last; page += 1) pages.push(pageButton(page));
+    } else {
+      pages.push(pageButton(first));
+      if (salesTablePage > 4) pages.push('<span class="table-page-ellipsis">...</span>');
+      const start = Math.max(2, salesTablePage - 1);
+      const end = Math.min(last - 1, salesTablePage + 1);
+      for (let page = start; page <= end; page += 1) pages.push(pageButton(page));
+      if (salesTablePage < last - 3) pages.push('<span class="table-page-ellipsis">...</span>');
+      pages.push(pageButton(last));
+    }
+    const startRecord = pageStart + 1;
+    const endRecord = Math.min(pageStart + pageSize, filtered.length);
+    return `
+      <div class="table-pagination">
+        <span class="table-pagination-info">${startRecord}-${endRecord} of ${filtered.length}</span>
+        <div class="table-pagination-pages">
+          <button type="button" class="table-page-button table-page-arrow" data-sales-page="${salesTablePage - 1}" ${salesTablePage === 1 ? "disabled" : ""} aria-label="Previous page">‹</button>
+          ${pages.join("")}
+          <button type="button" class="table-page-button table-page-arrow" data-sales-page="${salesTablePage + 1}" ${salesTablePage === totalPages ? "disabled" : ""} aria-label="Next page">›</button>
+        </div>
+      </div>`;
+  })();
   const selectedCategory = $("#sales-category-filter").value;
   if (selectedCategory === "expense") {
     container.innerHTML = `
       <table class="sales-table expense-table">
         <thead><tr><th>Bill number</th><th>Date</th><th>Category</th><th>Remarks</th><th>Amount</th></tr></thead>
-        <tbody>${filtered.map((expense) => `
+        <tbody>${pageRecords.map((expense) => `
           <tr>
             <td>${escapeHTML(expense.billNumber || expense.id)}</td>
             <td>${formatDate(expense.date)}</td>
@@ -570,14 +606,14 @@ function renderSalesTable(sales) {
             <td class="table-amount">${formatCurrency(expense.total)}</td>
           </tr>
         `).join("")}</tbody>
-      </table>`;
+      </table>${pagination}`;
     return;
   }
   if (selectedCategory === "kambal-shawl") {
     container.innerHTML = `
       <table class="sales-table expense-table">
         <thead><tr><th>Bill number</th><th>Date</th><th>Type</th><th>Remarks</th><th>Amount</th></tr></thead>
-        <tbody>${filtered.map((expense) => `
+        <tbody>${pageRecords.map((expense) => `
           <tr>
             <td>${escapeHTML(expense.billNumber || expense.id)}</td>
             <td>${formatDate(expense.date)}</td>
@@ -586,14 +622,14 @@ function renderSalesTable(sales) {
             <td class="table-amount">${formatCurrency(expense.total)}</td>
           </tr>
         `).join("")}</tbody>
-      </table>`;
+      </table>${pagination}`;
     return;
   }
   if (selectedCategory === "goldmedal") {
     container.innerHTML = `
       <table class="sales-table expense-table">
         <thead><tr><th>Bill</th><th>Date</th><th>Time</th><th>Remarks</th><th>Amount</th><th>Action</th></tr></thead>
-        <tbody>${filtered.map((sale) => `
+        <tbody>${pageRecords.map((sale) => `
           <tr>
             <td>${escapeHTML(sale.id)}</td>
             <td>${formatDate(sale.date)}</td>
@@ -603,13 +639,13 @@ function renderSalesTable(sales) {
             <td><button class="button button-danger delete-goldmedal-button" type="button" data-delete-goldmedal="${escapeHTML(sale.firestoreId)}" aria-label="Delete Goldmedal bill ${escapeHTML(sale.id)}">Delete</button></td>
           </tr>
         `).join("")}</tbody>
-      </table>`;
+      </table>${pagination}`;
     return;
   }
   container.innerHTML = `
     <table class="sales-table">
       <thead><tr><th>Bill</th><th>Type</th><th>Date</th><th>Time</th><th>Items</th><th>Remarks</th><th>Amount</th><th>Action</th></tr></thead>
-      <tbody>${filtered.map((sale) => `
+      <tbody>${pageRecords.map((sale) => `
         <tr><td>${escapeHTML(sale.id)}</td><td>${escapeHTML(sale.isExpense
           ? `${sale.billType}${sale.categoryName ? ` · ${sale.categoryName}` : ""}`
           : sale.billType || (sale.manualAmount || sale.billTypeKey === "manual" ? "Manual" : "99 Mall"))}</td><td>${formatDate(sale.date)}</td><td>${sale.isExpense ? "—" : formatTime(sale.time)}</td>
@@ -619,7 +655,7 @@ function renderSalesTable(sales) {
           ? `<button class="button button-danger delete-expense-button" type="button" data-delete-expense="${escapeHTML(sale.firestoreId)}" aria-label="Delete ${escapeHTML(sale.categoryName || "miscellaneous")} expense">Delete</button>`
           : `<button class="button button-danger delete-sale-button" type="button" data-delete-sale="${escapeHTML(sale.firestoreId)}" aria-label="Delete bill ${escapeHTML(sale.id)}">Delete</button>`}</td></tr>
       `).join("")}</tbody>
-    </table>`;
+    </table>${pagination}`;
 }
 
 function renderSalesTrendSummary(sales) {
@@ -738,12 +774,20 @@ function renderSalesDailyChart(sales) {
       },
     },
     dataZoom: [
-      { type: "inside", xAxisIndex: 0, filterMode: "none" },
+      {
+        type: "inside",
+        xAxisIndex: 0,
+        filterMode: "none",
+        zoomOnMouseWheel: false,
+        moveOnMouseMove: true,
+        moveOnMouseWheel: true,
+      },
       {
         type: "slider",
         xAxisIndex: 0,
-        height: 22,
-        bottom: 8,
+        height: 26,
+        bottom: 6,
+        showDataShadow: false,
         startValue: Math.max(0, days.length - 14),
         endValue: days.length - 1,
         showDetail: false,
@@ -2142,7 +2186,7 @@ async function createBill({
 }
 
 document.addEventListener("click", (event) => {
-  const target = event.target.closest("[data-project-switch], [data-auth-view], [data-go], [data-page], [data-sales-date], [data-sales-range], [data-sales-reset], [data-expense-date], [data-delete-sale], [data-delete-expense], [data-delete-goldmedal]");
+  const target = event.target.closest("[data-project-switch], [data-auth-view], [data-go], [data-page], [data-sales-date], [data-sales-range], [data-sales-reset], [data-sales-page], [data-expense-date], [data-delete-sale], [data-delete-expense], [data-delete-goldmedal]");
   if (!target) return;
   if (target.dataset.projectSwitch) {
     setProject(target.dataset.projectSwitch, target.dataset.projectPage);
@@ -2158,6 +2202,7 @@ document.addEventListener("click", (event) => {
   } else if (target.dataset.authView) {
     showAuth(target.dataset.authView);
   } else if (target.dataset.salesDate) {
+    salesTablePage = 1;
     let selectedDate = "";
     if (target.dataset.salesDate === "today") {
       selectedDate = localDateKey();
@@ -2174,11 +2219,13 @@ document.addEventListener("click", (event) => {
     $("#sales-date-to").value = selectedDate;
     refreshDateReport();
   } else if (target.dataset.salesReset) {
+    salesTablePage = 1;
     $("#sales-date-from").value = "";
     $("#sales-date-to").value = "";
     $("#bill-search-input").value = "";
     refreshDateReport();
   } else if (target.dataset.salesRange) {
+    salesTablePage = 1;
     const range = target.dataset.salesRange;
     const today = new Date();
     let from = "";
@@ -2200,6 +2247,13 @@ document.addEventListener("click", (event) => {
     $("#sales-date-from").value = from;
     $("#sales-date-to").value = to;
     refreshDateReport();
+  } else if (target.dataset.salesPage) {
+    const nextPage = Number(target.dataset.salesPage);
+    if (Number.isInteger(nextPage) && nextPage > 0) {
+      salesTablePage = nextPage;
+      refreshDateReport();
+      $("#sales-table-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   } else if (target.dataset.expenseDate) {
     const date = new Date();
     const daysAgo = target.dataset.expenseDate === "today" ? 0
@@ -2370,6 +2424,7 @@ $("#print-bill-button").addEventListener("click", () => {
 ["#sales-date-from", "#sales-date-to"].forEach((selector, index) => {
   const dateInput = $(selector);
   dateInput.addEventListener("change", (event) => {
+    salesTablePage = 1;
     const otherDateInput = $(index === 0 ? "#sales-date-to" : "#sales-date-from");
     if (event.currentTarget.value && !otherDateInput.value) {
       otherDateInput.value = event.currentTarget.value;
@@ -2377,13 +2432,21 @@ $("#print-bill-button").addEventListener("click", () => {
     refreshDateReport();
   });
 });
-$("#bill-search-input").addEventListener("input", refreshDateReport);
-$("#sales-category-filter").addEventListener("change", updateDashboard);
+$("#bill-search-input").addEventListener("input", () => {
+  salesTablePage = 1;
+  window.clearTimeout(salesSearchTimer);
+  salesSearchTimer = window.setTimeout(refreshDateReport, 120);
+});
+$("#sales-category-filter").addEventListener("change", () => {
+  salesTablePage = 1;
+  updateDashboard();
+});
 async function refreshLiveSalesReport() {
   if (appScreen.classList.contains("hidden")) return;
-  await loadSales();
-  await loadExpenses();
-  await loadGoldmedalSales();
+  const loadData = activeProject === "aimur-goldmedal"
+    ? [loadGoldmedalSales()]
+    : [loadSales(), loadExpenses()];
+  await Promise.allSettled(loadData);
   updateDashboard();
   renderExpenses();
   renderGoldmedalSales();

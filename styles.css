@@ -268,6 +268,44 @@ button { cursor: pointer; }
 .sales-table tr:last-child td { border-bottom: 0; }
 .sales-table td:first-child { color: #363640; font-weight: 700; }
 .table-amount { color: #33333d !important; font-weight: 700; }
+.table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #eff2f5;
+  padding-top: 12px;
+}
+.table-pagination-info { color: #8a94a2; font-size: 11px; font-weight: 600; }
+.table-pagination-pages { display: flex; align-items: center; gap: 5px; }
+.table-page-button {
+  min-width: 34px;
+  height: 34px;
+  border: 1px solid #dde5ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #66758a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.table-page-button:hover:not(:disabled),
+.table-page-button.active {
+  border-color: #637d9f;
+  background: #637d9f;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.table-page-button:disabled { opacity: .45; cursor: not-allowed; }
+.table-page-arrow { font-size: 19px; line-height: 1; }
+.table-page-ellipsis { min-width: 18px; color: #9aa4b1; text-align: center; }
+@media (max-width: 680px) {
+  .table-pagination { align-items: flex-start; flex-direction: column; }
+  .table-pagination-pages { width: 100%; justify-content: center; flex-wrap: wrap; }
+  .table-page-button { min-width: 32px; height: 32px; }
+}
 .sales-empty { padding: 40px 10px; color: #9696a1; text-align: center; font-size: 11px; }
 .expense-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); align-items: stretch; gap: 17px; }
 .expense-form-panel { padding: 21px; }
